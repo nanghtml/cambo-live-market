@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="CAMBO LIVE MARKET - Cambodia and Global Exchange Rates, Gold and Oil Prices">
+  <title>CAMBO LIVE MARKET</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18"/>
+            <path d="m7 14 4-4 4 4 6-7"/>
+          </svg>
+        </div>
+        <div>
+          <h2>CAMBO</h2>
+          <span>LIVE MARKET</span>
+        </div>
+      </div>
+
+      <div class="nav-label">MAIN MENU</div>
+
+      <nav class="navigation">
+        <button class="nav-item active" data-page="dashboard">
+          <span class="nav-icon">⌂</span>
+          <span data-i18n="dashboard">ផ្ទាំងគ្រប់គ្រង</span>
+        </button>
+
+        <button class="nav-item" data-page="exchange">
+          <span class="nav-icon">$</span>
+          <span data-i18n="exchange">អត្រាប្ដូរប្រាក់</span>
+        </button>
+
+        <button class="nav-item" data-page="gold">
+          <span class="nav-icon">◇</span>
+          <span data-i18n="gold">តម្លៃមាស</span>
+        </button>
+
+        <button class="nav-item" data-page="oil">
+          <span class="nav-icon">◉</span>
+          <span data-i18n="oil">តម្លៃប្រេង</span>
+        </button>
+
+        <button class="nav-item" data-page="charts">
+          <span class="nav-icon">⌁</span>
+          <span data-i18n="charts">ក្រាបទីផ្សារ</span>
+        </button>
+
+        <button class="nav-item" data-page="converter">
+          <span class="nav-icon">⇄</span>
+          <span data-i18n="converter">កម្មវិធីប្ដូរប្រាក់</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="market-status">
+          <span class="status-dot"></span>
+          <span data-i18n="marketStatus">Market Monitor</span>
+        </div>
+        <p>CAMBO LIVE MARKET v1.0</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" aria-label="Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+          <div>
+            <h1 id="pageTitle">ផ្ទាំងគ្រប់គ្រង</h1>
+            <p id="currentDate">Market Overview</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="live-indicator">
+            <span class="status-dot"></span>
+            <span>MARKET DATA</span>
+          </div>
+
+          <select id="languageSelect" aria-label="Language">
+            <option value="km">KH</option>
+            <option value="en">EN</option>
+          </select>
+
+          <button class="icon-btn" id="refreshBtn" aria-label="Refresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 7v5h-5"/>
+              <path d="M4 17v-5h5"/>
+              <path d="M5.6 9a7 7 0 0 1 11.5-2L20 12"/>
+              <path d="M4 12l2.9 5a7 7 0 0 0 11.5-2"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="page-content" id="pageContent">
+
+        <div class="welcome-section">
+          <div>
+            <span class="eyebrow">CAMBODIA & GLOBAL MARKETS</span>
+            <h2>ទីផ្សារហិរញ្ញវត្ថុថ្ងៃនេះ</h2>
+            <p>តាមដានអត្រាប្ដូរប្រាក់ មាស និងប្រេងនៅកម្ពុជា និងអន្តរជាតិ</p>
+          </div>
+          <div class="date-chip" id="todayDate">Loading date...</div>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h3>Market Overview</h3>
+            <p>សង្ខេបព័ត៌មានទីផ្សារ</p>
+          </div>
+          <span class="update-time" id="lastUpdated">Waiting for data...</span>
+        </div>
+
+        <div class="market-grid">
+
+          <article class="market-card">
+            <div class="card-top">
+              <div class="asset-icon currency-icon">$</div>
+              <span class="asset-tag">EXCHANGE</span>
+            </div>
+            <p>USD / KHR</p>
+            <h2 id="usdRate">--</h2>
+            <div class="card-footer">
+              <span>KHR / 1 USD</span>
+              <span class="source-label">NBC</span>
+            </div>
+          </article>
+
+          <article class="market-card">
+            <div class="card-top">
+              <div class="asset-icon gold-icon">◇</div>
+              <span class="asset-tag">GOLD</span>
+            </div>
+            <p>GOLD / USD</p>
+            <h2 id="goldPrice">--</h2>
+            <div class="card-footer">
+              <span>USD / Troy Ounce</span>
+              <span class="source-label">SPOT</span>
+            </div>
+          </article>
+
+          <article class="market-card">
+            <div class="card-top">
+              <div class="asset-icon oil-icon">◉</div>
+              <span class="asset-tag">ENERGY</span>
+            </div>
+            <p>BRENT CRUDE</p>
+            <h2 id="oilPrice">--</h2>
+            <div class="card-footer">
+              <span>USD / Barrel</span>
+              <span class="source-label">GLOBAL</span>
+            </div>
+          </article>
+
+          <article class="market-card">
+            <div class="card-top">
+              <div class="asset-icon local-icon">៛</div>
+              <span class="asset-tag">CAMBODIA</span>
+            </div>
+            <p>FUEL PRICE</p>
+            <h2 id="fuelPrice">--</h2>
+            <div class="card-footer">
+              <span>Local Retail Price</span>
+              <span class="source-label">KH</span>
+            </div>
+          </article>
+
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h3>Market Categories</h3>
+            <p>ទិន្នន័យក្នុងស្រុក និងអន្តរជាតិ</p>
+          </div>
+        </div>
+
+        <div class="category-grid">
+
+          <article class="category-card" data-page="exchange">
+            <div class="category-icon currency-icon">$</div>
+            <div>
+              <h3>Exchange Rates</h3>
+              <p>អត្រាប្ដូរប្រាក់</p>
+            </div>
+            <span>→</span>
+          </article>
+
+          <article class="category-card" data-page="gold">
+            <div class="category-icon gold-icon">◇</div>
+            <div>
+              <h3>Gold Market</h3>
+              <p>តម្លៃមាស</p>
+            </div>
+            <span>→</span>
+          </article>
+
+          <article class="category-card" data-page="oil">
+            <div class="category-icon oil-icon">◉</div>
+            <div>
+              <h3>Oil & Fuel</h3>
+              <p>តម្លៃប្រេង</p>
+            </div>
+            <span>→</span>
+          </article>
+
+          <article class="category-card" data-page="charts">
+            <div class="category-icon chart-icon">⌁</div>
+            <div>
+              <h3>Market Charts</h3>
+              <p>ក្រាបទីផ្សារ</p>
+            </div>
+            <span>→</span>
+          </article>
+
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h3>Data Sources</h3>
+            <p>ប្រភពទិន្នន័យទីផ្សារ</p>
+          </div>
+        </div>
+
+        <div class="source-grid">
+          <div class="source-card">
+            <strong>National Bank of Cambodia</strong>
+            <span>Official Exchange Reference</span>
+            <span class="source-status">NBC</span>
+          </div>
+
+          <div class="source-card">
+            <strong>International Gold Market</strong>
+            <span>Global Spot Gold XAU/USD</span>
+            <span class="source-status">GLOBAL</span>
+          </div>
+
+          <div class="source-card">
+            <strong>Brent / WTI Market</strong>
+            <span>International Oil Benchmarks</span>
+            <span class="source-status">GLOBAL</span>
+          </div>
+
+          <div class="source-card">
+            <strong>Cambodia Ministry of Commerce</strong>
+            <span>Domestic Fuel Price Announcements</span>
+            <span class="source-status">MOC</span>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <p>© 2026 CAMBO LIVE MARKET. All rights reserved.</p>
+          <p>Market data may be delayed. Always verify the source and update time.</p>
+        </footer>
+
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
