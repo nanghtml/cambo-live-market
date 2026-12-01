@@ -1609,3 +1609,125 @@ body[data-theme="dark"] .bottom-nav .nav-btn.active {
     transition-duration: .01ms !important;
   }
 }
+
+/* =====================================================
+   CAMBO LIVE MARKET
+   RESPONSIVE TABLE + VIEWPORT FIX
+===================================================== */
+
+/* Prevent horizontal page overflow */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.wrap,
+.page-section,
+.dynamic-content,
+.extra-section,
+#goldContent,
+#exchangeContent,
+#oilContent,
+#fuelContent {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Table wrapper - supports app.js .table-box */
+.table-box,
+.table-wrap,
+.data-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  border-radius: 14px;
+}
+
+/* Keep table readable without expanding the page */
+.table-box table,
+.table-wrap table,
+.data-table-wrap table,
+table.data-table {
+  width: 100%;
+  min-width: 650px;
+  max-width: none;
+  border-collapse: collapse;
+}
+
+/* Prevent cells from breaking numbers */
+.table-box th,
+.table-box td,
+.table-wrap th,
+.table-wrap td,
+.data-table-wrap th,
+.data-table-wrap td {
+  white-space: nowrap;
+}
+
+/* Consistent page width when switching tabs */
+.page-section {
+  box-sizing: border-box;
+  animation: none;
+}
+
+.page-section.active {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Prevent grid items from expanding their parent */
+.grid-2,
+.market-grid,
+.category-grid,
+.source-grid {
+  min-width: 0;
+}
+
+.grid-2 > *,
+.market-grid > *,
+.category-grid > *,
+.source-grid > * {
+  min-width: 0;
+}
+
+/* Mobile table spacing */
+@media (max-width: 650px) {
+  .table-box,
+  .table-wrap,
+  .data-table-wrap {
+    margin-top: 13px;
+    border-radius: 11px;
+  }
+
+  .table-box th,
+  .table-box td,
+  .table-wrap th,
+  .table-wrap td,
+  .data-table-wrap th,
+  .data-table-wrap td {
+    padding: 11px 12px;
+    font-size: 11px;
+  }
+}
+
+/* Keep viewport stable on small screens */
+@media (max-width: 380px) {
+  .wrap {
+    width: calc(100% - 26px);
+  }
+
+  .table-box table,
+  .table-wrap table,
+  .data-table-wrap table {
+    min-width: 620px;
+  }
+}
