@@ -1,1206 +1,1149 @@
 
-/* =========================================================
+/* =====================================================
    CAMBO LIVE MARKET
-   PREMIUM FINANCE UI v5
-   API v2.2.0
-   Khmer + English | Light + Dark
-========================================================= */
+   PREMIUM MARKET FRONTEND
+   Version: 6.0.0
+   Cambodia Official + Bank Market Data
+===================================================== */
 
-(function () {
-  "use strict";
+"use strict";
 
-  /* CONFIG */
-  var API = "https://cambo-live-market.vercel.app/api/market";
-  var REFRESH_INTERVAL = 300000;
+/* =====================================================
+   CONFIGURATION
+===================================================== */
 
-  var lang = "km";
-  var page = "dashboard";
-  var market = null;
-  var isLoading = false;
-  var lastError = false;
+const API_BASE = "https://cambo-live-market.vercel.app/api/market";
+const REFRESH_INTERVAL = 5 * 60 * 1000;
 
-  /* CURRENCY FLAGS */
-  var FLAGS = {
-    KHR: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#032EA1"/><rect y="6" width="36" height="12" fill="#E00025"/><rect x="13" y="13" width="10" height="3" fill="#FFF"/></svg>',
-    USD: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#B22234"/><path stroke="#fff" stroke-width="3" d="M0 4h36M0 10h36M0 16h36M0 22h36"/><rect width="15" height="13" fill="#3C3B6E"/></svg>',
-    EUR: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#003399"/><circle cx="18" cy="12" r="6" fill="none" stroke="#FFCC00" stroke-width="2"/></svg>',
-    THB: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#A51931"/><rect y="4" width="36" height="16" fill="#F4F5F8"/><rect y="8" width="36" height="8" fill="#2D2A4A"/></svg>',
-    VND: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#DA251D"/><circle cx="18" cy="12" r="5" fill="#FFFF00"/></svg>',
-    CNY: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#DE2910"/><circle cx="9" cy="9" r="3.5" fill="#FFDE00"/></svg>',
-    JPY: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><circle cx="18" cy="12" r="5.5" fill="#BC002D"/></svg>',
-    KRW: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><circle cx="18" cy="12" r="5.5" fill="#CD2E3A"/></svg>',
-    SGD: '<svg viewBox="0 0 36 24"><rect width="36" height="12" fill="#EF3340"/><rect y="12" width="36" height="12" fill="#fff"/></svg>',
-    MYR: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#CC0001"/><rect width="18" height="13" fill="#010066"/><circle cx="8" cy="6.5" r="3.5" fill="#FFCC00"/></svg>',
-    GBP: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#012169"/><path stroke="#fff" stroke-width="7" d="M0 0l36 24M36 0L0 24"/><path stroke="#C8102E" stroke-width="3" d="M0 0l36 24M36 0L0 24"/><path stroke="#fff" stroke-width="9" d="M18 0v24M0 12h36"/><path stroke="#C8102E" stroke-width="4" d="M18 0v24M0 12h36"/></svg>',
-    AUD: '<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#00008B"/><rect width="16" height="11" fill="#012169"/><circle cx="26" cy="12" r="3" fill="#fff"/></svg>'
-  };
+let marketData = null;
+let currentLang = "km";
+let isLoading = false;
 
-  var NAMES = {
-    km: {
-      KHR: "រៀល (កម្ពុជា)",
-      USD: "ដុល្លារ (អាមេរិក)",
-      EUR: "អឺរ៉ូ",
-      THB: "បាត (ថៃ)",
-      VND: "ដុង (វៀតណាម)",
-      CNY: "យន់ (ចិន)",
-      JPY: "យ៉េន (ជប៉ុន)",
-      KRW: "វ៉ុន (កូរ៉េ)",
-      SGD: "ដុល្លារ (សិង្ហបុរី)",
-      MYR: "រីងហ្គីត (ម៉ាឡេស៊ី)",
-      GBP: "ផោន (អង់គ្លេស)",
-      AUD: "ដុល្លារ (អូស្ត្រាលី)"
-    },
-    en: {
-      KHR: "Cambodian Riel",
-      USD: "US Dollar",
-      EUR: "Euro",
-      THB: "Thai Baht",
-      VND: "Vietnamese Dong",
-      CNY: "Chinese Yuan",
-      JPY: "Japanese Yen",
-      KRW: "Korean Won",
-      SGD: "Singapore Dollar",
-      MYR: "Malaysian Ringgit",
-      GBP: "British Pound",
-      AUD: "Australian Dollar"
-    }
-  };
+/* =====================================================
+   LANGUAGE
+===================================================== */
 
-  /* TRANSLATIONS */
-  var T = {
-    km: {
-      nav: ["ទំព័រដើម", "ប្ដូរប្រាក់", "មាស", "ប្រេង"],
-      dashH1: "ទីផ្សារថ្ងៃនេះ",
-      dashSub: "ព័ត៌មានទីផ្សារកម្ពុជា និងអន្តរជាតិ",
-      exH1: "ប្ដូរប្រាក់",
-      exSub: "អត្រាប្ដូរប្រាក់ និងការគណនា",
-      goldH1: "ទីផ្សារមាស",
-      goldSub: "តម្លៃមាសអន្តរជាតិ និងខ្នាតមាសកម្ពុជា",
-      oilH1: "ទីផ្សារប្រេង",
-      oilSub: "តម្លៃប្រេងអន្តរជាតិ និងក្នុងស្រុក",
-      amt: "ចំនួនលុយ",
-      from: "ពី",
-      to: "ទៅ",
-      live: "ផ្ទាល់",
-      ref: "តម្លៃយោង",
-      noData: "មិនមានទិន្នន័យ",
-      updated: "អាប់ដេតចុងក្រោយ",
-      loading: "កំពុងទាញយកទិន្នន័យ...",
-      error: "មិនអាចទាញយកទិន្នន័យបានទេ",
-      retry: "ព្យាយាមម្ដងទៀត",
-      marketSnapshot: "សង្ខេបទីផ្សារ",
-      exchange: "អត្រាប្ដូរប្រាក់",
-      gold: "តម្លៃមាស",
-      oil: "តម្លៃប្រេង",
-      fuel: "តម្លៃប្រេងឥន្ធនៈ",
-      brent: "ប្រេង Brent",
-      wti: "ប្រេង WTI",
-      gasoline: "សាំងធម្មតា 92",
-      diesel: "ម៉ាស៊ូត 50ppm",
-      goldLocal: "តម្លៃមាសតាមប្រភេទទឹក",
-      goldInternational: "តម្លៃមាសអន្តរជាតិ",
-      spotPrice: "តម្លៃមាស Spot",
-      perOunce: "ក្នុងមួយអោន",
-      perGram: "ក្នុងមួយក្រាម",
-      perHun: "ក្នុងមួយហ៊ុន",
-      perChi: "ក្នុងមួយជី",
-      perDamlung: "ក្នុងមួយដំឡឹង",
-      purity: "ប្រភេទមាស",
-      buy: "ហាងទិញ",
-      sell: "ហាងលក់",
-      shopPrice: "តម្លៃហាងមាស",
-      shopUnavailable: "មិនទាន់មានតម្លៃហាងដែលបានផ្ទៀងផ្ទាត់",
-      derivedNote: "តម្លៃនេះគណនាពីតម្លៃមាសអន្តរជាតិ និងអត្រាប្ដូរប្រាក់។ មិនមែនជាតម្លៃទិញ/លក់ពិតពីហាងមាសទេ។",
-      goldDelay: "ពេលពន្យារទិន្នន័យ",
-      unitGuide: "ការណែនាំខ្នាតមាស",
-      source: "ប្រភពទិន្នន័យ",
-      localGoldSource: "ប្រភពតម្លៃមាសក្នុងស្រុក",
-      exchangeTable: "អត្រាប្ដូរប្រាក់ធៀបនឹងប្រាក់រៀល",
-      currency: "រូបិយប័ណ្ណ",
-      oneUnit: "អត្រា 1 ឯកតា",
-      calculation: "លទ្ធផលគណនា",
-      internationalTable: "អត្រាប្ដូរប្រាក់អន្តរជាតិ",
-      oneUsd: "1 USD =",
-      localFuel: "តម្លៃប្រេងក្នុងស្រុក",
-      internationalOil: "តម្លៃប្រេងអន្តរជាតិ",
-      priceDate: "កាលបរិច្ឆេទតម្លៃ",
-      disclaimer: "តម្លៃអាចផ្លាស់ប្ដូរតាមប្រភព និងពេលវេលាអាប់ដេត។ សូមពិនិត្យប្រភពដើមមុនធ្វើប្រតិបត្តិការ។",
-      perBarrel: "ដុល្លារ / ធុង",
-      perLiter: "រៀល / លីត្រ",
-      referencePrice: "តម្លៃគណនាយោង",
-      official: "ផ្លូវការ",
-      unavailable: "មិនទាន់ភ្ជាប់",
-      derived: "តម្លៃគណនាយោង"
-    },
+const TEXT = {
+  km: {
+    loading: "កំពុងទាញយកទិន្នន័យ...",
+    unavailable: "មិនមានទិន្នន័យ",
+    official: "អត្រាយោងផ្លូវការ",
+    market: "អត្រាទីផ្សារយោង",
+    bankRates: "អត្រាទិញ និងលក់របស់ធនាគារ",
+    bank: "ធនាគារ",
+    currency: "រូបិយប័ណ្ណ",
+    buy: "ទិញចូល",
+    sell: "លក់ចេញ",
+    date: "កាលបរិច្ឆេទ",
+    source: "ប្រភពទិន្នន័យ",
+    status: "ស្ថានភាព",
+    live: "មានទិន្នន័យ",
+    stale: "ទិន្នន័យចាស់",
+    unavailableStatus: "មិនអាចភ្ជាប់បាន",
+    reference: "តម្លៃយោង",
+    notConnected: "មិនទាន់ភ្ជាប់",
+    noBankData: "មិនទាន់ទទួលបានអត្រាពីធនាគារនេះទេ។",
+    noGoldData: "មិនទាន់មានទិន្នន័យមាសទេ។",
+    noFuelData: "មិនទាន់មានតម្លៃប្រេងឥន្ធនៈទេ។",
+    noOilData: "មិនទាន់មានតម្លៃប្រេងអន្តរជាតិទេ។",
+    noExchangeData: "មិនទាន់មានអត្រាប្តូរប្រាក់ទេ។",
+    goldPurity: "កម្រិតមាស",
+    gram: "ក្រាម",
+    hun: "ហ៊ុន",
+    chi: "ជី",
+    damlung: "ដំឡឹង",
+    internationalGold: "តម្លៃមាសអន្តរជាតិ",
+    localGold: "តម្លៃមាសគណនាយោងក្នុងស្រុក",
+    goldWarning: "តម្លៃនេះជាការគណនាយោង មិនមែនជាតម្លៃទិញចូល ឬលក់ចេញរបស់ហាងមាសទេ។",
+    shopPrice: "តម្លៃហាងមាស",
+    shopNotConnected: "មិនទាន់មានប្រភពតម្លៃហាងដែលបានផ្ទៀងផ្ទាត់",
+    brent: "ប្រេង Brent",
+    wti: "ប្រេង WTI",
+    barrel: "ដុល្លារ / បារ៉ែល",
+    localFuel: "តម្លៃប្រេងឥន្ធនៈកម្ពុជា",
+    gasoline: "សាំងធម្មតា 92",
+    diesel: "ម៉ាស៊ូត 50ppm",
+    liter: "រៀល / លីត្រ",
+    effective: "មានសុពលភាព",
+    updated: "បានធ្វើបច្ចុប្បន្នភាព",
+    retry: "សូមចុច Refresh ដើម្បីសាកល្បងម្ដងទៀត។",
+    connectionError: "មានបញ្ហាក្នុងការទាញយកទិន្នន័យ",
+    converter: "កម្មវិធីប្តូរប្រាក់",
+    amount: "ចំនួនទឹកប្រាក់",
+    from: "ពី",
+    to: "ទៅ",
+    result: "លទ្ធផល",
+    rate: "អត្រាប្តូរ",
+    officialSource: "ធនាគារជាតិនៃកម្ពុជា / MEF",
+    marketSource: "អត្រាទីផ្សារអន្តរជាតិ",
+    derived: "គណនាយោង",
+    notConfigured: "មិនទាន់កំណត់ API",
+    noValue: "មិនមានតម្លៃ",
+    marketOverview: "សង្ខេបទីផ្សារ",
+    goldSource: "ប្រភពមាស",
+    fuelSource: "ក្រសួងពាណិជ្ជកម្ម / MEF",
+    internationalSource: "ប្រភពអន្តរជាតិ",
+    usdKhr: "អត្រា USD / KHR",
+    noRecords: "មិនមានទិន្នន័យដែលអាចបង្ហាញបានទេ។"
+  },
 
-    en: {
-      nav: ["Home", "Exchange", "Gold", "Oil"],
-      dashH1: "Market Today",
-      dashSub: "Cambodia and global market information",
-      exH1: "Currency Exchange",
-      exSub: "Exchange rates and currency calculator",
-      goldH1: "Gold Market",
-      goldSub: "International gold and Cambodian gold units",
-      oilH1: "Oil Market",
-      oilSub: "International oil and local fuel prices",
-      amt: "Amount",
-      from: "From",
-      to: "To",
-      live: "Live",
-      ref: "Reference",
-      noData: "No data",
-      updated: "Last updated",
-      loading: "Loading market data...",
-      error: "Unable to load market data",
-      retry: "Try again",
-      marketSnapshot: "Market Overview",
-      exchange: "Exchange Rate",
-      gold: "Gold Price",
-      oil: "Oil Price",
-      fuel: "Fuel Price",
-      brent: "Brent Crude",
-      wti: "WTI Crude",
-      gasoline: "Gasoline 92",
-      diesel: "Diesel 50ppm",
-      goldLocal: "Cambodian Gold Purity Prices",
-      goldInternational: "International Gold Price",
-      spotPrice: "Gold Spot Price",
-      perOunce: "Per Ounce",
-      perGram: "Per Gram",
-      perHun: "Per Hun",
-      perChi: "Per Chi",
-      perDamlung: "Per Damlung",
-      purity: "Gold Purity",
-      buy: "Shop Buy",
-      sell: "Shop Sell",
-      shopPrice: "Gold Shop Prices",
-      shopUnavailable: "Verified shop prices are not available",
-      derivedNote: "Calculated from international gold spot and exchange rates. These are not actual Cambodian gold shop buy/sell prices.",
-      goldDelay: "Data delay",
-      unitGuide: "Gold Unit Guide",
-      source: "Data Source",
-      localGoldSource: "Local Gold Source",
-      exchangeTable: "Exchange Rates Against KHR",
-      currency: "Currency",
-      oneUnit: "Rate per Unit",
-      calculation: "Converted Amount",
-      internationalTable: "International Exchange Rates",
-      oneUsd: "1 USD =",
-      localFuel: "Local Fuel Prices",
-      internationalOil: "International Oil Prices",
-      priceDate: "Price Date",
-      disclaimer: "Prices may change according to their sources and update times. Verify the original source before making transactions.",
-      perBarrel: "USD / Barrel",
-      perLiter: "KHR / Liter",
-      referencePrice: "Calculated Reference",
-      official: "Official",
-      unavailable: "Not Connected",
-      derived: "Calculated Reference"
-    }
-  };
-
-  /* HELPERS */
-  function tr(key) {
-    return T[lang][key] !== undefined ? T[lang][key] : key;
+  en: {
+    loading: "Loading market data...",
+    unavailable: "Unavailable",
+    official: "Official reference rate",
+    market: "Market reference rate",
+    bankRates: "Bank buy and sell rates",
+    bank: "Bank",
+    currency: "Currency",
+    buy: "Buy",
+    sell: "Sell",
+    date: "Date",
+    source: "Data source",
+    status: "Status",
+    live: "Available",
+    stale: "Outdated",
+    unavailableStatus: "Unavailable",
+    reference: "Reference",
+    notConnected: "Not connected",
+    noBankData: "No bank rate data received.",
+    noGoldData: "Gold data is unavailable.",
+    noFuelData: "Local fuel prices are unavailable.",
+    noOilData: "International oil prices are unavailable.",
+    noExchangeData: "Exchange rates are unavailable.",
+    goldPurity: "Gold purity",
+    gram: "Gram",
+    hun: "Hun",
+    chi: "Chi",
+    damlung: "Damlung",
+    internationalGold: "International gold price",
+    localGold: "Cambodia calculated gold reference",
+    goldWarning: "Calculated reference only. Not a verified gold shop buy or sell quote.",
+    shopPrice: "Gold shop prices",
+    shopNotConnected: "No verified gold shop price source connected.",
+    brent: "Brent Crude",
+    wti: "WTI Crude",
+    barrel: "USD / barrel",
+    localFuel: "Cambodia local fuel prices",
+    gasoline: "Gasoline 92",
+    diesel: "Diesel 50ppm",
+    liter: "KHR / liter",
+    effective: "Effective",
+    updated: "Last updated",
+    retry: "Press Refresh to try again.",
+    connectionError: "Unable to load market data",
+    converter: "Currency Converter",
+    amount: "Amount",
+    from: "From",
+    to: "To",
+    result: "Result",
+    rate: "Exchange rate",
+    officialSource: "National Bank of Cambodia / MEF",
+    marketSource: "International market reference",
+    derived: "Calculated reference",
+    notConfigured: "API not configured",
+    noValue: "No value",
+    marketOverview: "Market overview",
+    goldSource: "Gold source",
+    fuelSource: "Ministry of Commerce / MEF",
+    internationalSource: "International source",
+    usdKhr: "USD / KHR rate",
+    noRecords: "No records available."
   }
+};
 
-  function el(id) {
-    return document.getElementById(id);
-  }
+/* =====================================================
+   HELPERS
+===================================================== */
 
-  function esc(value) {
-    return String(value == null ? "" : value)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
+const $ = id => document.getElementById(id);
 
-  function hasN(value) {
-    return value !== null &&
-      value !== undefined &&
-      value !== "" &&
-      isFinite(Number(value));
-  }
+function t(key) {
+  return TEXT[currentLang]?.[key] || TEXT.km[key] || key;
+}
 
-  function fmt(value, decimals) {
-    if (!hasN(value)) return "--";
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
 
-    var d = typeof decimals === "number" ? decimals : 2;
-
-    return Number(value).toLocaleString("en-US", {
-      minimumFractionDigits: d,
-      maximumFractionDigits: d
-    });
-  }
-
-  function fmtDate(value) {
-    if (!value) return "--";
-
-    var date = new Date(value);
-
-    if (isNaN(date.getTime())) return "--";
-
-    return date.toLocaleString(
-      lang === "km" ? "km-KH" : "en-US",
-      {
-        dateStyle: "medium",
-        timeStyle: "short"
-      }
-    );
-  }
-
-  function setText(id, value) {
-    var node = el(id);
-    if (node) node.textContent = value;
-  }
-
-  function getValue(object, keys) {
-    if (!object) return null;
-
-    for (var i = 0; i < keys.length; i++) {
-      if (hasN(object[keys[i]])) {
-        return Number(object[keys[i]]);
-      }
-    }
-
+function number(value, decimals = 2) {
+  if (value === null || value === undefined || value === "") {
     return null;
   }
 
-  function getString(object, keys) {
-    if (!object) return "";
+  const result = Number(value);
 
-    for (var i = 0; i < keys.length; i++) {
-      if (object[keys[i]]) return String(object[keys[i]]);
+  return Number.isFinite(result)
+    ? result
+    : null;
+}
+
+function money(value, decimals = 2) {
+  const n = number(value);
+
+  if (n === null) return "--";
+
+  return new Intl.NumberFormat(
+    currentLang === "km" ? "en-US" : "en-US",
+    {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: decimals
+    }
+  ).format(n);
+}
+
+function khr(value) {
+  const n = number(value);
+
+  return n === null
+    ? "--"
+    : money(n, 0) + " ៛";
+}
+
+function usd(value, decimals = 2) {
+  const n = number(value);
+
+  return n === null
+    ? "--"
+    : "$" + money(n, decimals);
+}
+
+function formatDate(value) {
+  if (!value) return "--";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return escapeHTML(value);
+  }
+
+  return new Intl.DateTimeFormat(
+    currentLang === "km" ? "km-KH" : "en-GB",
+    {
+      timeZone: "Asia/Phnom_Penh",
+      year: "numeric",
+      month: "short",
+      day: "numeric"
+    }
+  ).format(date);
+}
+
+function formatDateTime(value) {
+  if (!value) return "--";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return escapeHTML(value);
+  }
+
+  return new Intl.DateTimeFormat(
+    currentLang === "km" ? "km-KH" : "en-GB",
+    {
+      timeZone: "Asia/Phnom_Penh",
+      dateStyle: "medium",
+      timeStyle: "short"
+    }
+  ).format(date);
+}
+
+function statusText(status) {
+  if (status === "live" || status === "derived") {
+    return t("live");
+  }
+
+  if (status === "stale") {
+    return t("stale");
+  }
+
+  if (status === "not_configured") {
+    return t("notConfigured");
+  }
+
+  if (status === "not_connected") {
+    return t("notConnected");
+  }
+
+  return t("unavailableStatus");
+}
+
+function statusClass(status) {
+  return status === "live" || status === "derived"
+    ? "pill pill-ok"
+    : "pill pill-warn";
+}
+
+function statusBadge(status) {
+  return `
+    <span class="${statusClass(status)}">
+      ${escapeHTML(statusText(status))}
+    </span>
+  `;
+}
+
+function table(headers, rows) {
+  if (!rows || !rows.length) {
+    return `<div class="empty-state">${escapeHTML(t("noRecords"))}</div>`;
+  }
+
+  return `
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr>
+            ${headers.map(h => `<th>${escapeHTML(h)}</th>`).join("")}
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(row => `
+            <tr>
+              ${row.map(cell => `<td>${cell}</td>`).join("")}
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function sectionTitle(title, subtitle = "") {
+  return `
+    <h3 class="sec-title">${escapeHTML(title)}</h3>
+    ${subtitle ? `<p class="data-subtitle">${escapeHTML(subtitle)}</p>` : ""}
+  `;
+}
+
+function emptyState(message) {
+  return `
+    <div class="empty-state">
+      <p>${escapeHTML(message)}</p>
+    </div>
+  `;
+}
+
+function setText(id, value) {
+  const element = $(id);
+
+  if (element) {
+    element.textContent = value ?? "--";
+  }
+}
+
+function setHTML(id, value) {
+  const element = $(id);
+
+  if (element) {
+    element.innerHTML = value;
+  }
+}
+
+/* =====================================================
+   API REQUEST
+===================================================== */
+
+async function fetchMarketData() {
+  const response = await fetch(API_BASE + "?_=" + Date.now(), {
+    method: "GET",
+    cache: "no-store",
+    headers: {
+      Accept: "application/json"
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error("API HTTP " + response.status);
+  }
+
+  const data = await response.json();
+
+  if (!data || data.success !== true) {
+    throw new Error(data?.error || "Invalid API response");
+  }
+
+  return data;
+}
+
+/* =====================================================
+   DASHBOARD
+===================================================== */
+
+function renderDashboard() {
+  if (!marketData) return;
+
+  const exchange = marketData.exchange || {};
+  const gold = marketData.gold || {};
+  const oil = marketData.oil || {};
+
+  const fuelPrice =
+    number(oil.localGasolineKhr) ??
+    number(oil.localDieselKhr);
+
+  /* USD / KHR */
+
+  setText(
+    "vUsdKhr",
+    exchange.usdKhr
+      ? money(exchange.usdKhr, 0) + " ៛"
+      : "--"
+  );
+
+  setText(
+    "srcEx",
+    exchange.localOfficial?.status === "live"
+      ? t("officialSource")
+      : t("marketSource")
+  );
+
+  setText(
+    "stEx",
+    exchange.localOfficial?.status === "live"
+      ? t("official")
+      : t("reference")
+  );
+
+  /* GOLD */
+
+  setText(
+    "vGold",
+    gold.spotUsd
+      ? usd(gold.spotUsd, 2)
+      : "--"
+  );
+
+  setText(
+    "srcGd",
+    gold.source || t("goldSource")
+  );
+
+  setText(
+    "stGd",
+    statusText(gold.status)
+  );
+
+  /* INTERNATIONAL OIL */
+
+  setText(
+    "vBrent",
+    oil.brentUsd !== null && oil.brentUsd !== undefined
+      ? usd(oil.brentUsd, 2)
+      : "--"
+  );
+
+  setText(
+    "srcOil",
+    oil.sources?.international || t("internationalSource")
+  );
+
+  setText(
+    "stOil",
+    statusText(oil.status)
+  );
+
+  /* LOCAL FUEL */
+
+  setText(
+    "vFuel",
+    fuelPrice !== null
+      ? khr(fuelPrice)
+      : "--"
+  );
+
+  setText(
+    "srcFuel",
+    oil.fuelSource || t("fuelSource")
+  );
+
+  setText(
+    "stFuel",
+    statusText(oil.localStatus)
+  );
+}
+
+/* =====================================================
+   CURRENCY CONVERTER
+===================================================== */
+
+function getConverterRates() {
+  const rates = marketData?.exchange?.converterRates || {};
+
+  return Object.fromEntries(
+    Object.entries(rates)
+      .map(([code, value]) => [code, number(value)])
+      .filter(([, value]) => value !== null && value > 0)
+  );
+}
+
+function renderConverterOptions() {
+  const from = $("cFrom");
+  const to = $("cTo");
+
+  if (!from || !to) return;
+
+  const rates = getConverterRates();
+  const currencies = Object.keys(rates);
+
+  const labels = {
+    USD: "US Dollar",
+    KHR: "Cambodian Riel",
+    THB: "Thai Baht",
+    EUR: "Euro",
+    CNY: "Chinese Yuan",
+    JPY: "Japanese Yen",
+    VND: "Vietnamese Dong",
+    KRW: "South Korean Won",
+    SGD: "Singapore Dollar",
+    MYR: "Malaysian Ringgit",
+    GBP: "British Pound",
+    AUD: "Australian Dollar"
+  };
+
+  const currentFrom = from.value || "USD";
+  const currentTo = to.value || "KHR";
+
+  const options = currencies.map(code => `
+    <option value="${escapeHTML(code)}">
+      ${escapeHTML(code)} - ${escapeHTML(labels[code] || code)}
+    </option>
+  `).join("");
+
+  from.innerHTML = options;
+  to.innerHTML = options;
+
+  from.value = currencies.includes(currentFrom)
+    ? currentFrom
+    : currencies.includes("USD") ? "USD" : currencies[0];
+
+  to.value = currencies.includes(currentTo)
+    ? currentTo
+    : currencies.includes("KHR") ? "KHR" : currencies[0];
+}
+
+function renderConverter() {
+  if (!marketData) return;
+
+  const amountInput = $("cAmt");
+  const fromInput = $("cFrom");
+  const toInput = $("cTo");
+
+  if (!amountInput || !fromInput || !toInput) return;
+
+  const amount = number(amountInput.value);
+  const from = fromInput.value;
+  const to = toInput.value;
+
+  const rates = getConverterRates();
+
+  const fromRate = rates[from];
+  const toRate = rates[to];
+
+  if (
+    amount === null ||
+    amount < 0 ||
+    !fromRate ||
+    !toRate
+  ) {
+    setText("cRes", "--");
+    setText("cRate", t("unavailable"));
+    return;
+  }
+
+  const result = amount / fromRate * toRate;
+
+  setText(
+    "cRes",
+    money(result, 2) + " " + to
+  );
+
+  setText(
+    "cRate",
+    `1 ${from} = ${money(toRate / fromRate, 4)} ${to}`
+  );
+
+  setText(
+    "cFlag",
+    ""
+  );
+}
+
+/* =====================================================
+   EXCHANGE PAGE
+===================================================== */
+
+function renderOfficialExchange(exchange) {
+  const official = exchange.localOfficial || {};
+
+  return `
+    ${sectionTitle(t("official"))}
+
+    <div class="stat">
+      <div class="stat-label">USD / KHR</div>
+      <div class="stat-val">
+        ${official.value ? money(official.value, 0) + " ៛" : "--"}
+      </div>
+      <div class="stat-sub">
+        ${escapeHTML(official.source || t("officialSource"))}
+      </div>
+      <div class="stat-sub">
+        ${escapeHTML(t("date"))}: ${escapeHTML(formatDate(official.date))}
+      </div>
+      ${statusBadge(official.status)}
+    </div>
+
+    ${official.bid !== null && official.bid !== undefined
+      ? `<p class="data-subtitle">Bid: ${money(official.bid, 2)} KHR</p>`
+      : ""}
+
+    ${official.ask !== null && official.ask !== undefined
+      ? `<p class="data-subtitle">Ask: ${money(official.ask, 2)} KHR</p>`
+      : ""}
+
+    ${official.error
+      ? `<p class="data-subtitle">${escapeHTML(official.error)}</p>`
+      : ""}
+  `;
+}
+
+function renderBankRates(banks) {
+  if (!Array.isArray(banks)) return emptyState(t("noBankData"));
+
+  let html = sectionTitle(t("bankRates"));
+
+  banks.forEach(bank => {
+    html += `
+      <div class="bank-rate-block">
+        <h3 class="sec-title">${escapeHTML(bank.bank || t("bank"))}</h3>
+
+        ${statusBadge(bank.status)}
+
+        <p class="data-subtitle">
+          ${escapeHTML(t("date"))}: ${escapeHTML(formatDate(bank.asOf))}
+        </p>
+    `;
+
+    if (Array.isArray(bank.rates) && bank.rates.length) {
+      const rows = bank.rates.map(rate => [
+        `<strong>${escapeHTML(rate.pair || rate.base + "/" + rate.quote)}</strong>`,
+        `<span class="bold-num">${money(rate.buy, 4)}</span>`,
+        `<span class="blue-num">${money(rate.sell, 4)}</span>`
+      ]);
+
+      html += table(
+        [t("currency"), t("buy"), t("sell")],
+        rows
+      );
+    } else {
+      html += emptyState(
+        bank.error || t("noBankData")
+      );
     }
 
-    return "";
+    html += `
+      <p class="data-subtitle">
+        ${escapeHTML(bank.note || bank.source || "")}
+      </p>
+      </div>
+    `;
+  });
+
+  return html;
+}
+
+function renderExchange() {
+  if (!marketData) return;
+
+  const exchange = marketData.exchange || {};
+
+  let html = renderOfficialExchange(exchange);
+
+  html += `
+    ${sectionTitle(t("market"))}
+  `;
+
+  const reference = exchange.marketReference || {};
+
+  html += `
+    <div class="stat">
+      <div class="stat-label">USD / KHR</div>
+      <div class="stat-val">
+        ${reference.value ? money(reference.value, 2) + " ៛" : "--"}
+      </div>
+      <div class="stat-sub">
+        ${escapeHTML(reference.source || t("marketSource"))}
+      </div>
+      <div class="stat-sub">
+        ${escapeHTML(t("date"))}: ${escapeHTML(formatDate(reference.asOf))}
+      </div>
+      ${statusBadge(reference.status)}
+    </div>
+  `;
+
+  html += sectionTitle(
+    currentLang === "km"
+      ? "អត្រាប្តូរប្រាក់យោងជា រៀល"
+      : "Currency reference in KHR"
+  );
+
+  const localRows = Array.isArray(exchange.rates)
+    ? exchange.rates.map(item => [
+        `<strong>${escapeHTML(item.currency)}</strong>`,
+        item.rateKhr !== null && item.rateKhr !== undefined
+          ? `<span class="bold-num">${money(item.rateKhr, 4)} ៛</span>`
+          : "--",
+        escapeHTML(item.source || "")
+      ])
+    : [];
+
+  html += table(
+    [t("currency"), "KHR", t("source")],
+    localRows
+  );
+
+  html += sectionTitle(
+    currentLang === "km"
+      ? "អត្រាប្តូរប្រាក់អន្តរជាតិ"
+      : "International currency reference"
+  );
+
+  const internationalRows = Array.isArray(exchange.international)
+    ? exchange.international.map(item => [
+        `<strong>${escapeHTML(item.currency)}</strong>`,
+        item.rateUsd !== null && item.rateUsd !== undefined
+          ? `<span class="bold-num">${money(item.rateUsd, 6)} USD</span>`
+          : "--",
+        escapeHTML(item.source || "")
+      ])
+    : [];
+
+  html += table(
+    [t("currency"), "USD", t("source")],
+    internationalRows
+  );
+
+  html += renderBankRates(exchange.bankRates);
+
+  html += `
+    <p class="data-subtitle">
+      ${escapeHTML(currentLang === "km"
+        ? "ចំណាំ៖ អត្រាធនាគារអាចខុសគ្នាតាមសាខា និងពេលវេលាប្រតិបត្តិការ។ សូមផ្ទៀងផ្ទាត់ជាមួយធនាគារមុនធ្វើប្រតិបត្តិការ។"
+        : "Note: Bank rates may vary by branch and transaction time. Confirm with the bank before transacting.")}
+    </p>
+  `;
+
+  setHTML("exchangeContent", html);
+}
+
+/* =====================================================
+   GOLD PAGE
+===================================================== */
+
+function renderGold() {
+  if (!marketData) return;
+
+  const gold = marketData.gold || {};
+
+  setText(
+    "goldSpotValue",
+    gold.spotUsd
+      ? usd(gold.spotUsd, 2) + " / oz"
+      : "--"
+  );
+
+  setText(
+    "goldSpotSource",
+    `${gold.source || t("goldSource")} · ${formatDateTime(gold.asOf)}`
+  );
+
+  let html = `
+    ${sectionTitle(t("localGold"))}
+  `;
+
+  if (Array.isArray(gold.local) && gold.local.length) {
+    const rows = gold.local.map(item => [
+      `<strong>${escapeHTML(item.name || item.karat + "K")}</strong>
+       <div class="stat-sub">${escapeHTML(item.khmer || "")}</div>`,
+      `${money(item.khrPerGram, 0)} ៛`,
+      `${money(item.khrPerHun, 0)} ៛`,
+      `${money(item.khrPerChi, 0)} ៛`,
+      `${money(item.khrPerDamlung, 0)} ៛`
+    ]);
+
+    html += table(
+      [
+        t("goldPurity"),
+        t("gram"),
+        t("hun"),
+        t("chi"),
+        t("damlung")
+      ],
+      rows
+    );
+  } else {
+    html += emptyState(
+      gold.error || t("noGoldData")
+    );
   }
 
-  function getExchange() {
-    return market && market.exchange || {};
-  }
+  html += `
+    ${sectionTitle(t("shopPrice"))}
 
-  function getGold() {
-    return market && market.gold || {};
-  }
+    <div class="stat">
+      <div class="stat-label">${escapeHTML(t("shopNotConnected"))}</div>
+      <div class="stat-val">--</div>
+      <div class="stat-sub">
+        ${escapeHTML(gold.shopPrices?.note || t("shopNotConnected"))}
+      </div>
+      ${statusBadge(gold.shopPrices?.status || "not_connected")}
+    </div>
 
-  function getOil() {
-    return market && market.oil || {};
-  }
+    <div class="gold-disclaimer">
+      ${escapeHTML(gold.localNote || t("goldWarning"))}
+    </div>
+  `;
 
-  function getFuel() {
-    if (!market) return {};
+  setHTML("goldContent", html);
+}
 
-    return market.fuel ||
-      market.localFuel ||
-      {};
-  }
+/* =====================================================
+   INTERNATIONAL OIL PAGE
+===================================================== */
 
-  function statusClass(status) {
-    var s = String(status || "").toLowerCase();
+function renderOil() {
+  if (!marketData) return;
 
-    if (["live", "success", "ok"].indexOf(s) >= 0) {
-      return "pill-success";
+  const oil = marketData.oil || {};
+
+  const cards = [
+    {
+      title: t("brent"),
+      value: oil.brentUsd,
+      date: oil.brentDate
+    },
+    {
+      title: t("wti"),
+      value: oil.wtiUsd,
+      date: oil.wtiDate
     }
+  ];
 
-    if (["error", "offline", "failed"].indexOf(s) >= 0) {
-      return "pill-danger";
+  let html = `
+    <div class="grid-2">
+      ${cards.map(item => `
+        <div class="stat">
+          <div class="stat-label">${escapeHTML(item.title)}</div>
+          <div class="stat-val">
+            ${item.value !== null && item.value !== undefined
+              ? usd(item.value, 2)
+              : "--"}
+          </div>
+          <div class="stat-sub">${escapeHTML(t("barrel"))}</div>
+          <div class="stat-sub">
+            ${escapeHTML(t("date"))}: ${escapeHTML(formatDate(item.date))}
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+
+  html += `
+    <p class="data-subtitle">
+      ${escapeHTML(oil.sources?.international || t("internationalSource"))}
+    </p>
+    ${statusBadge(oil.status)}
+  `;
+
+  if (oil.note) {
+    html += `<p class="data-subtitle">${escapeHTML(oil.note)}</p>`;
+  }
+
+  if (oil.error) {
+    html += `<p class="data-subtitle">${escapeHTML(oil.error)}</p>`;
+  }
+
+  setHTML("oilContent", html);
+}
+
+/* =====================================================
+   CAMBODIA LOCAL FUEL
+===================================================== */
+
+function renderFuel() {
+  if (!marketData) return;
+
+  const oil = marketData.oil || {};
+
+  let html = `
+    <div class="grid-2">
+      <div class="stat">
+        <div class="stat-label">${escapeHTML(t("gasoline"))}</div>
+        <div class="stat-val">
+          ${oil.localGasolineKhr !== null &&
+            oil.localGasolineKhr !== undefined
+              ? khr(oil.localGasolineKhr)
+              : "--"}
+        </div>
+        <div class="stat-sub">${escapeHTML(t("liter"))}</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-label">${escapeHTML(t("diesel"))}</div>
+        <div class="stat-val">
+          ${oil.localDieselKhr !== null &&
+            oil.localDieselKhr !== undefined
+              ? khr(oil.localDieselKhr)
+              : "--"}
+        </div>
+        <div class="stat-sub">${escapeHTML(t("liter"))}</div>
+      </div>
+    </div>
+  `;
+
+  html += `
+    ${sectionTitle(t("localFuel"))}
+  `;
+
+  if (Array.isArray(oil.local) && oil.local.length) {
+    const rows = oil.local.map(item => [
+      `<strong>${escapeHTML(item.type || "--")}</strong>`,
+      `<span class="blue-num">${khr(item.priceKhr)}</span>`,
+      escapeHTML(formatDate(item.date)),
+      escapeHTML(formatDate(item.endDate))
+    ]);
+
+    html += table(
+      [
+        t("currency"),
+        t("liter"),
+        currentLang === "km" ? "ថ្ងៃចាប់ផ្តើម" : "Start date",
+        currentLang === "km" ? "ថ្ងៃបញ្ចប់" : "End date"
+      ],
+      rows
+    );
+  } else {
+    html += emptyState(
+      oil.fuelError || t("noFuelData")
+    );
+  }
+
+  html += `
+    <p class="data-subtitle">
+      ${escapeHTML(oil.fuelSource || t("fuelSource"))}
+    </p>
+
+    <p class="data-subtitle">
+      ${escapeHTML(t("effective"))}:
+      ${escapeHTML(formatDate(oil.localDate))}
+      –
+      ${escapeHTML(formatDate(oil.localEndDate))}
+    </p>
+
+    ${statusBadge(oil.localStatus)}
+
+    ${oil.fuelNote
+      ? `<p class="data-subtitle">${escapeHTML(oil.fuelNote)}</p>`
+      : ""}
+  `;
+
+  setHTML("fuelContent", html);
+}
+
+/* =====================================================
+   LAST UPDATED
+===================================================== */
+
+function renderUpdatedTime() {
+  const text = marketData?.updatedAt
+    ? `${t("updated")}: ${formatDateTime(marketData.updatedAt)}`
+    : t("unavailable");
+
+  setText("updatedText", text);
+}
+
+/* =====================================================
+   RENDER ALL
+===================================================== */
+
+function renderAll() {
+  renderDashboard();
+
+  renderConverterOptions();
+  renderConverter();
+
+  renderExchange();
+  renderGold();
+  renderOil();
+  renderFuel();
+
+  renderUpdatedTime();
+}
+
+/* =====================================================
+   ERROR HANDLING
+===================================================== */
+
+function showError(error) {
+  const message = `
+    <div class="error-state">
+      <strong>${escapeHTML(t("connectionError"))}</strong>
+      <p>${escapeHTML(error?.message || "Network error")}</p>
+      <p>${escapeHTML(t("retry"))}</p>
+    </div>
+  `;
+
+  [
+    "exchangeContent",
+    "goldContent",
+    "oilContent",
+    "fuelContent"
+  ].forEach(id => setHTML(id, message));
+
+  setText("vUsdKhr", "--");
+  setText("vGold", "--");
+  setText("vBrent", "--");
+  setText("vFuel", "--");
+
+  setText("updatedText", t("connectionError"));
+  setText("cRes", "--");
+  setText("cRate", t("unavailable"));
+}
+
+/* =====================================================
+   REFRESH DATA
+===================================================== */
+
+async function refreshMarketData() {
+  if (isLoading) return;
+
+  isLoading = true;
+
+  const refreshButton = $("refreshBtn");
+
+  if (refreshButton) {
+    refreshButton.classList.add("is-loading");
+    refreshButton.disabled = true;
+  }
+
+  try {
+    const data = await fetchMarketData();
+
+    marketData = data;
+
+    renderAll();
+
+    console.info(
+      "[CAMBO LIVE MARKET] Updated:",
+      data.updatedAt,
+      "Version:",
+      data.version
+    );
+
+  } catch (error) {
+    console.error(
+      "[CAMBO LIVE MARKET] API Error:",
+      error
+    );
+
+    showError(error);
+
+  } finally {
+    isLoading = false;
+
+    if (refreshButton) {
+      refreshButton.classList.remove("is-loading");
+      refreshButton.disabled = false;
     }
-
-    return "pill-warn";
   }
+}
 
-  function statusLabel(status) {
-    var s = String(status || "").toLowerCase();
+/* =====================================================
+   EVENT LISTENERS
+===================================================== */
 
-    if (["live", "success", "ok"].indexOf(s) >= 0) {
-      return tr("live");
-    }
+function setupEvents() {
+  $("refreshBtn")?.addEventListener(
+    "click",
+    refreshMarketData
+  );
 
-    if (s === "derived") return tr("derived");
+  $("cAmt")?.addEventListener(
+    "input",
+    renderConverter
+  );
 
-    if (["not_connected", "unavailable"].indexOf(s) >= 0) {
-      return tr("unavailable");
-    }
+  $("cFrom")?.addEventListener(
+    "change",
+    renderConverter
+  );
 
-    return tr("ref");
-  }
+  $("cTo")?.addEventListener(
+    "change",
+    renderConverter
+  );
 
-  function setPill(id, status) {
-    var node = el(id);
-    if (!node) return;
-
-    node.className = "pill " + statusClass(status);
-    node.textContent = statusLabel(status);
-  }
-
-  function flagSvg(code) {
-    return FLAGS[String(code || "").toUpperCase()] ||
-      '<svg viewBox="0 0 36 24"><rect width="36" height="24" rx="3" fill="#64748b"/></svg>';
-  }
-
-  function cName(code) {
-    code = String(code || "").toUpperCase();
-    return NAMES[lang][code] || code;
-  }
-
-  /* EXCHANGE RATES */
-  function getRates() {
-    var ex = getExchange();
-    var rates = {};
-    var base = ex.converterRates || {};
-
-    Object.keys(base).forEach(function (code) {
-      if (hasN(base[code]) && Number(base[code]) > 0) {
-        rates[code.toUpperCase()] = Number(base[code]);
-      }
-    });
-
-    rates.USD = 1;
-
-    if (hasN(ex.usdKhr)) {
-      rates.KHR = Number(ex.usdKhr);
-    }
-
-    (ex.rates || []).forEach(function (item) {
-      if (!item || !item.currency) return;
-
-      var code = String(item.currency).toUpperCase();
-
-      if (code === "KHR" && hasN(item.rateKhr)) {
-        rates.KHR = Number(item.rateKhr);
-      } else if (
-        hasN(item.rateKhr) &&
-        hasN(ex.usdKhr) &&
-        !hasN(rates[code])
-      ) {
-        rates[code] = Number(item.rateKhr) / Number(ex.usdKhr);
-      }
-    });
-
-    return rates;
-  }
-
-  function convert(amount, from, to) {
-    var rates = getRates();
-    var a = Number(rates[from]);
-    var b = Number(rates[to]);
-
-    if (
-      !isFinite(amount) ||
-      !isFinite(a) ||
-      !isFinite(b) ||
-      a <= 0 ||
-      b <= 0
-    ) {
-      return null;
-    }
-
-    return amount * b / a;
-  }
-
-  function populateSelects() {
-    var from = el("cFrom");
-    var to = el("cTo");
+  $("cSwap")?.addEventListener("click", () => {
+    const from = $("cFrom");
+    const to = $("cTo");
 
     if (!from || !to) return;
 
-    var oldFrom = from.value || "USD";
-    var oldTo = to.value || "KHR";
-    var rates = getRates();
-    var codes = Object.keys(rates);
+    const oldFrom = from.value;
 
-    if (!codes.length) codes = ["USD", "KHR"];
+    from.value = to.value;
+    to.value = oldFrom;
 
-    codes.sort(function (a, b) {
-      var priority = ["USD", "KHR"];
-      var ai = priority.indexOf(a);
-      var bi = priority.indexOf(b);
+    renderConverter();
+  });
 
-      if (ai >= 0 || bi >= 0) {
-        if (ai < 0) return 1;
-        if (bi < 0) return -1;
-        return ai - bi;
-      }
+  document.querySelectorAll(".q-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      const input = $("cAmt");
 
-      return a.localeCompare(b);
-    });
+      if (!input) return;
 
-    if (!rates[oldFrom]) oldFrom = "USD";
-    if (!rates[oldTo]) oldTo = "KHR";
+      input.value = button.dataset.n || "100";
 
-    function build(selected) {
-      return codes.map(function (code) {
-        return '<option value="' + esc(code) + '"' +
-          (code === selected ? " selected" : "") +
-          ">" + esc(code + " - " + cName(code)) +
-          "</option>";
-      }).join("");
-    }
-
-    from.innerHTML = build(oldFrom);
-    to.innerHTML = build(oldTo);
-  }
-
-  function updateQuickButtons() {
-    var amount = el("cAmt");
-    if (!amount) return;
-
-    document.querySelectorAll(".q-btn").forEach(function (button) {
-      button.classList.toggle(
-        "active",
-        String(button.getAttribute("data-n")) === String(amount.value)
-      );
-    });
-  }
-
-  function calcAll() {
-    var amountEl = el("cAmt");
-    var fromEl = el("cFrom");
-    var toEl = el("cTo");
-
-    if (!amountEl || !fromEl || !toEl) return;
-
-    var amount = Number(amountEl.value);
-    var from = fromEl.value;
-    var to = toEl.value;
-
-    var result = convert(amount, from, to);
-    var rate = convert(1, from, to);
-
-    var resultEl = el("cRes");
-    var rateEl = el("cRate");
-    var flagEl = el("cFlag");
-
-    if (flagEl) flagEl.innerHTML = flagSvg(to);
-
-    if (result !== null && amount >= 0) {
-      var decimals = ["KHR", "VND", "KRW", "JPY"].indexOf(to) >= 0 ? 0 : 2;
-
-      if (resultEl) {
-        resultEl.textContent = fmt(result, decimals) + " " + to;
-      }
-
-      if (rateEl) {
-        rateEl.textContent =
-          "1 " + from + " = " + fmt(rate, 4) + " " + to;
-      }
-    } else {
-      if (resultEl) resultEl.textContent = "--";
-      if (rateEl) rateEl.textContent = tr("noData");
-    }
-
-    updateQuickButtons();
-  }
-
-  /* PAGE TEXT */
-  function applyTexts() {
-    var labels = tr("nav");
-
-    document.querySelectorAll(".nav-btn").forEach(function (button, index) {
-      var span = button.querySelector("span");
-
-      if (span && labels[index]) {
-        span.textContent = labels[index];
-      }
-
-      button.classList.toggle(
-        "active",
-        button.getAttribute("data-page") === page
-      );
-    });
-
-    var titles = {
-      dashboard: ["dashH1", "dashSub"],
-      exchange: ["exH1", "exSub"],
-      gold: ["goldH1", "goldSub"],
-      oil: ["oilH1", "oilSub"]
-    };
-
-    var selected = titles[page] || titles.dashboard;
-
-    setText("h1Title", tr(selected[0]));
-    setText("h1Sub", tr(selected[1]));
-
-    setText("lblAmt", tr("amt"));
-    setText("lblFrom", tr("from"));
-    setText("lblTo", tr("to"));
-
-    if (market && market.updatedAt) {
-      setText(
-        "updatedText",
-        tr("updated") + ": " + fmtDate(market.updatedAt)
-      );
-    }
-
-    var langSelect = el("langSelect");
-    if (langSelect) langSelect.value = lang;
-  }
-
-  /* HTML BUILDERS */
-  function sectionTitle(title, subtitle) {
-    return '<div class="section-heading market-heading">' +
-      '<div><div class="eyebrow">CAMBO LIVE MARKET</div>' +
-      "<h2>" + esc(title) + "</h2>" +
-      (subtitle ? "<p>" + esc(subtitle) + "</p>" : "") +
-      "</div></div>";
-  }
-
-  function tableWrap(content) {
-    return '<div class="table-wrap"><table>' +
-      content +
-      "</table></div>";
-  }
-
-  function sourceCard(label, source, status) {
-    return '<div class="source-card">' +
-      '<span class="status-dot"></span>' +
-      '<div class="source-label"><strong>' + esc(label) +
-      "</strong><div>" + esc(source || "--") + "</div></div>" +
-      '<span class="pill ' + statusClass(status) + '">' +
-      esc(statusLabel(status)) +
-      "</span></div>";
-  }
-
-  function marketCard(icon, tag, value, label, source, status) {
-    return '<div class="market-card">' +
-      '<div class="card-top">' +
-      '<div class="asset-icon">' + icon + "</div>" +
-      '<span class="asset-tag">' + esc(tag) + "</span></div>" +
-      '<div class="stat-val">' + value + "</div>" +
-      '<div class="card-footer"><span>' + esc(label) +
-      "</span><span>" + esc(source || status || "--") +
-      "</span></div></div>";
-  }
-
-  var ICONS = {
-    exchange: '<svg viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>',
-    gold: '<svg viewBox="0 0 24 24"><path d="m12 3 8 5-3 12H7L4 8l8-5Z"/><path d="m4 8 8 5 8-5"/></svg>',
-    oil: '<svg viewBox="0 0 24 24"><path d="M12 3s7 7.2 7 12a7 7 0 1 1-14 0c0-4.8 7-12 7-12Z"/></svg>'
-  };
-
-  /* DASHBOARD: SUMMARY ONLY */
-  function renderDashboard() {
-    var ex = getExchange();
-    var gd = getGold();
-    var ol = getOil();
-    var fuel = getFuel();
-
-    var gasoline = getValue(fuel, [
-      "gasoline92Khr",
-      "gasoline92",
-      "localGasolineKhr",
-      "gasoline_92_unit_price"
-    ]);
-
-    var html = sectionTitle(tr("marketSnapshot"));
-
-    html += '<div class="market-grid">';
-
-    html += marketCard(
-      ICONS.exchange,
-      "USD / KHR",
-      hasN(ex.usdKhr) ? fmt(ex.usdKhr, 0) + " ៛" : "--",
-      tr("exchange"),
-      ex.source,
-      ex.status
-    );
-
-    html += marketCard(
-      ICONS.gold,
-      "GOLD / OZ",
-      hasN(gd.spotUsd) ? "$" + fmt(gd.spotUsd, 2) : "--",
-      tr("gold"),
-      gd.source,
-      gd.status
-    );
-
-    html += marketCard(
-      ICONS.oil,
-      "BRENT / USD",
-      hasN(ol.brentUsd) ? "$" + fmt(ol.brentUsd, 2) : "--",
-      tr("brent"),
-      (ol.sources && ol.sources.international) || ol.source,
-      ol.status
-    );
-
-    html += marketCard(
-      ICONS.oil,
-      "GASOLINE 92",
-      gasoline !== null ? fmt(gasoline, 0) + " ៛" : "--",
-      tr("gasoline"),
-      fuel.source || fuel.fuelSource,
-      fuel.status || fuel.localStatus
-    );
-
-    html += "</div>";
-
-    html += '<p class="source-label" style="margin-top:18px">' +
-      esc(tr("disclaimer")) + "</p>";
-
-    return html;
-  }
-
-  /* EXCHANGE PAGE */
-  function renderExchange() {
-    var ex = getExchange();
-    var rates = getRates();
-    var amount = el("cAmt") ? Number(el("cAmt").value) : 1;
-    var from = el("cFrom") ? el("cFrom").value : "USD";
-
-    var localRates = [];
-
-    if (hasN(ex.usdKhr)) {
-      localRates.push({ currency: "USD", rateKhr: ex.usdKhr });
-    }
-
-    (ex.rates || []).forEach(function (item) {
-      if (!item || !item.currency) return;
-
-      if (!localRates.some(function (r) {
-        return r.currency === item.currency;
-      })) {
-        localRates.push(item);
-      }
-    });
-
-    var localRows = localRates.map(function (item) {
-      var rate = Number(item.rateKhr);
-      var amountInKhr = null;
-
-      if (hasN(rate) && hasN(rates[from]) && rates[from] > 0) {
-        amountInKhr = amount * rate / rates[from];
-      }
-
-      return "<tr><td><strong>" + esc(item.currency) +
-        "</strong> " + esc(cName(item.currency)) + "</td>" +
-        "<td>" + (hasN(rate) ? fmt(rate, 0) + " ៛" : "--") +
-        "</td><td>" +
-        (amountInKhr !== null ? fmt(amountInKhr, 0) + " ៛" : "--") +
-        "</td></tr>";
-    }).join("");
-
-    var international = Array.isArray(ex.international)
-      ? ex.international
-      : [];
-
-    var internationalRows = international.map(function (item) {
-      var code = String(item.currency || "").toUpperCase();
-
-      return "<tr><td><strong>" + esc(code) +
-        "</strong> " + esc(cName(code)) + "</td>" +
-        "<td>" + (hasN(item.rateUsd) ? fmt(item.rateUsd, 4) : "--") +
-        "</td><td>" +
-        (hasN(rates[code]) ? fmt(amount * rates[code], 4) : "--") +
-        "</td></tr>";
-    }).join("");
-
-    var html = "";
-
-    html += sectionTitle(tr("exchangeTable"));
-
-    html += tableWrap(
-      "<thead><tr><th>" + esc(tr("currency")) +
-      "</th><th>" + esc(tr("oneUnit")) +
-      "</th><th>" + esc(tr("calculation")) +
-      "</th></tr></thead><tbody>" +
-      (localRows || '<tr><td colspan="3">--</td></tr>') +
-      "</tbody>"
-    );
-
-    html += sectionTitle(tr("internationalTable"));
-
-    html += tableWrap(
-      "<thead><tr><th>" + esc(tr("currency")) +
-      "</th><th>" + esc(tr("oneUsd")) +
-      "</th><th>" + esc(tr("calculation")) +
-      "</th></tr></thead><tbody>" +
-      (internationalRows || '<tr><td colspan="3">--</td></tr>') +
-      "</tbody>"
-    );
-
-    html += '<div class="source-grid">' +
-      sourceCard(tr("exchange"), ex.source, ex.status) +
-      "</div>";
-
-    html += '<p class="source-label" style="margin-top:16px">' +
-      esc(tr("disclaimer")) + "</p>";
-
-    return html;
-  }
-
-  /* GOLD PAGE */
-  function renderGold() {
-    var gd = getGold();
-    var local = Array.isArray(gd.local) ? gd.local : [];
-    var shop = gd.shopPrices || {};
-
-    var html = '<div class="market-grid">';
-
-    html += marketCard(
-      ICONS.gold,
-      "XAU / USD",
-      hasN(gd.spotUsd) ? "$" + fmt(gd.spotUsd, 2) : "--",
-      tr("perOunce"),
-      gd.source,
-      gd.status
-    );
-
-    html += marketCard(
-      ICONS.gold,
-      "GOLD / KHR",
-      hasN(gd.gramKhr) ? fmt(gd.gramKhr, 0) + " ៛" : "--",
-      tr("perGram"),
-      gd.localSource,
-      gd.localStatus
-    );
-
-    html += "</div>";
-
-    html += sectionTitle(tr("shopPrice"));
-
-    var buy = getValue(shop, ["buy", "buyPrice", "buyKhr"]);
-    var sell = getValue(shop, ["sell", "sellPrice", "sellKhr"]);
-
-    html += '<div class="market-grid">';
-
-    html += '<div class="market-card">' +
-      '<div class="stat-label">' + esc(tr("buy")) + "</div>" +
-      '<div class="stat-val">' +
-      (buy !== null ? fmt(buy, 0) + " ៛" : "--") +
-      "</div></div>";
-
-    html += '<div class="market-card">' +
-      '<div class="stat-label">' + esc(tr("sell")) + "</div>" +
-      '<div class="stat-val">' +
-      (sell !== null ? fmt(sell, 0) + " ៛" : "--") +
-      "</div></div>";
-
-    html += "</div>";
-
-    if (buy === null || sell === null) {
-      html += '<div class="empty-state" style="margin-top:12px">' +
-        esc(tr("shopUnavailable")) +
-        (shop.note ? "<br>" + esc(shop.note) : "") +
-        "</div>";
-    }
-
-    html += sectionTitle(tr("goldLocal"));
-
-    var rows = local.map(function (item) {
-      return "<tr>" +
-        "<td><strong>" + esc(item.khmer || item.name || "--") +
-        "</strong><div class=\"source-label\">" +
-        esc(item.karat || "") + "</div></td>" +
-        "<td>" + fmt(item.khrPerGram, 0) + " ៛</td>" +
-        "<td>" + fmt(item.khrPerHun, 0) + " ៛</td>" +
-        "<td>" + fmt(item.khrPerChi, 0) + " ៛</td>" +
-        "<td>" + fmt(item.khrPerDamlung, 0) + " ៛</td>" +
-        "</tr>";
-    }).join("");
-
-    html += tableWrap(
-      "<thead><tr><th>" + esc(tr("purity")) +
-      "</th><th>" + esc(tr("perGram")) +
-      "</th><th>" + esc(tr("perHun")) +
-      "</th><th>" + esc(tr("perChi")) +
-      "</th><th>" + esc(tr("perDamlung")) +
-      "</th></tr></thead><tbody>" +
-      (rows || '<tr><td colspan="5">' + esc(tr("noData")) + "</td></tr>") +
-      "</tbody>"
-    );
-
-    html += sectionTitle(tr("unitGuide"));
-
-    html += '<div class="category-grid">';
-
-    [
-      ["1 ហ៊ុន", "0.375 gram"],
-      ["1 ជី", "3.75 grams"],
-      ["1 ដំឡឹង", "37.5 grams"]
-    ].forEach(function (item) {
-      html += '<div class="category-card">' +
-        '<div class="category-icon">' + ICONS.gold + "</div>" +
-        "<strong>" + esc(item[0]) + "</strong>" +
-        '<p class="source-label">' + esc(item[1]) + "</p></div>";
-    });
-
-    html += "</div>";
-
-    html += '<p class="source-label" style="margin-top:16px">' +
-      esc(gd.localNote || tr("derivedNote")) + "</p>";
-
-    html += '<div class="source-grid">' +
-      sourceCard(tr("goldInternational"), gd.source, gd.status) +
-      sourceCard(
-        tr("localGoldSource"),
-        gd.localSource || (local[0] && local[0].source),
-        gd.localStatus
-      ) +
-      "</div>";
-
-    if (hasN(gd.delayedMinutes)) {
-      html += '<p class="source-label" style="margin-top:12px">' +
-        esc(tr("goldDelay")) + ": " +
-        esc(gd.delayedMinutes) + " minutes</p>";
-    }
-
-    html += '<p class="source-label" style="margin-top:15px">' +
-      esc(tr("disclaimer")) + "</p>";
-
-    return html;
-  }
-
-  /* OIL PAGE */
-  function renderOil() {
-    var oil = getOil();
-    var fuel = getFuel();
-
-    var gasoline = getValue(fuel, [
-      "gasoline92Khr",
-      "gasoline92",
-      "localGasolineKhr",
-      "gasoline_92_unit_price"
-    ]);
-
-    var diesel = getValue(fuel, [
-      "diesel50ppmKhr",
-      "diesel50ppm",
-      "localDieselKhr",
-      "gasoil_50ppm_unit_price"
-    ]);
-
-    var html = sectionTitle(tr("internationalOil"));
-
-    html += '<div class="market-grid">';
-
-    html += marketCard(
-      ICONS.oil,
-      "BRENT",
-      hasN(oil.brentUsd) ? "$" + fmt(oil.brentUsd, 2) : "--",
-      tr("perBarrel"),
-      oil.asOf || oil.date,
-      oil.status
-    );
-
-    html += marketCard(
-      ICONS.oil,
-      "WTI",
-      hasN(oil.wtiUsd) ? "$" + fmt(oil.wtiUsd, 2) : "--",
-      tr("perBarrel"),
-      oil.asOf || oil.date,
-      oil.status
-    );
-
-    html += "</div>";
-
-    html += sectionTitle(tr("localFuel"));
-
-    html += '<div class="market-grid">';
-
-    html += marketCard(
-      ICONS.oil,
-      "GASOLINE 92",
-      gasoline !== null ? fmt(gasoline, 0) + " ៛" : "--",
-      tr("gasoline"),
-      tr("perLiter"),
-      fuel.status || fuel.localStatus
-    );
-
-    html += marketCard(
-      ICONS.oil,
-      "DIESEL 50PPM",
-      diesel !== null ? fmt(diesel, 0) + " ៛" : "--",
-      tr("diesel"),
-      tr("perLiter"),
-      fuel.status || fuel.localStatus
-    );
-
-    html += "</div>";
-
-    html += '<div class="source-grid">';
-
-    html += sourceCard(
-      tr("internationalOil"),
-      (oil.sources && oil.sources.international) || oil.source,
-      oil.status
-    );
-
-    html += sourceCard(
-      tr("localFuel"),
-      fuel.source || fuel.fuelSource ||
-        (oil.sources && oil.sources.local),
-      fuel.status || fuel.localStatus
-    );
-
-    html += "</div>";
-
-    var start = getString(fuel, ["startDate", "start_date"]);
-    var end = getString(fuel, ["endDate", "end_date"]);
-
-    if (start || end) {
-      html += '<p class="source-label" style="margin-top:14px">' +
-        esc(tr("priceDate")) + ": " +
-        esc(start || "--") + " – " + esc(end || "--") +
-        "</p>";
-    }
-
-    html += '<p class="source-label" style="margin-top:15px">' +
-      esc(tr("disclaimer")) + "</p>";
-
-    return html;
-  }
-
-  /* RENDER CURRENT PAGE */
-  function renderExtra() {
-    var extra = el("extraSection");
-    if (!extra) return;
-
-    if (!market) {
-      extra.innerHTML =
-        '<div class="loading-state">' +
-        esc(tr("loading")) +
-        "</div>";
-      return;
-    }
-
-    if (page === "dashboard") {
-      extra.innerHTML = renderDashboard();
-    } else if (page === "exchange") {
-      extra.innerHTML = renderExchange();
-    } else if (page === "gold") {
-      extra.innerHTML = renderGold();
-    } else if (page === "oil") {
-      extra.innerHTML = renderOil();
-    } else {
-      extra.innerHTML = renderDashboard();
-    }
-
-    calcAll();
-  }
-
-  /* LANGUAGE */
-  function setLanguage(value) {
-    lang = value === "en" ? "en" : "km";
-
-    document.documentElement.lang = lang;
-
-    populateSelects();
-    applyTexts();
-    renderExtra();
-    calcAll();
-  }
-
-  /* UPDATE HEADER CARDS */
-  function updateCards() {
-    var ex = getExchange();
-    var gd = getGold();
-    var oil = getOil();
-    var fuel = getFuel();
-
-    var gasoline = getValue(fuel, [
-      "gasoline92Khr",
-      "gasoline92",
-      "localGasolineKhr",
-      "gasoline_92_unit_price"
-    ]);
-
-    setText(
-      "vUsdKhr",
-      hasN(ex.usdKhr) ? fmt(ex.usdKhr, 0) + " ៛" : "--"
-    );
-
-    setText(
-      "vGold",
-      hasN(gd.spotUsd) ? "$" + fmt(gd.spotUsd, 2) : "--"
-    );
-
-    setText(
-      "vBrent",
-      hasN(oil.brentUsd) ? "$" + fmt(oil.brentUsd, 2) : "--"
-    );
-
-    setText(
-      "vFuel",
-      gasoline !== null ? fmt(gasoline, 0) + " ៛" : "--"
-    );
-
-    setText("srcEx", ex.source || "--");
-    setText("srcGd", gd.source || "--");
-    setText("srcOil", (oil.sources && oil.sources.international) || oil.source || "--");
-    setText("srcFuel", fuel.source || fuel.fuelSource || "--");
-
-    setPill("stEx", ex.status);
-    setPill("stGd", gd.status);
-    setPill("stOil", oil.status);
-    setPill("stFuel", fuel.status || fuel.localStatus);
-  }
-
-  /* FETCH API */
-  function fetchMarket() {
-    if (isLoading) return;
-
-    isLoading = true;
-
-    var refresh = el("refreshBtn");
-
-    if (refresh) {
-      refresh.classList.add("loading");
-      refresh.disabled = true;
-    }
-
-    fetch(API + "?_=" + Date.now(), {
-      method: "GET",
-      cache: "no-store"
-    })
-      .then(function (response) {
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
-
-        return response.json();
-      })
-      .then(function (data) {
-        if (!data || data.success !== true) {
-          throw new Error("Invalid market response");
-        }
-
-        market = data;
-        lastError = false;
-
-        populateSelects();
-        updateCards();
-        applyTexts();
-        renderExtra();
-        calcAll();
-
-        setText(
-          "updatedText",
-          tr("updated") + ": " + fmtDate(data.updatedAt)
-        );
-      })
-      .catch(function (error) {
-        console.error("CAMBO LIVE MARKET API:", error);
-
-        lastError = true;
-
-        if (!market) {
-          var extra = el("extraSection");
-
-          if (extra) {
-            extra.innerHTML =
-              '<div class="error-message">' +
-              esc(tr("error")) +
-              '<br><button type="button" class="primary-btn" id="retryMarket">' +
-              esc(tr("retry")) +
-              "</button></div>";
-
-            var retry = el("retryMarket");
-
-            if (retry) {
-              retry.addEventListener("click", fetchMarket);
-            }
-          }
-        }
-
-        setText("updatedText", tr("error"));
-      })
-      .finally(function () {
-        isLoading = false;
-
-        if (refresh) {
-          refresh.classList.remove("loading");
-          refresh.disabled = false;
-        }
-      });
-  }
-
-  /* EVENTS */
-  document.querySelectorAll(".nav-btn").forEach(function (button) {
-    button.addEventListener("click", function () {
-      var selected = button.getAttribute("data-page");
-
-      if (["dashboard", "exchange", "gold", "oil"].indexOf(selected) < 0) {
-        return;
-      }
-
-      page = selected;
-
-      applyTexts();
-      renderExtra();
-
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-      });
+      renderConverter();
     });
   });
 
-  var langSelect = el("langSelect");
+  $("langSelect")?.addEventListener("change", event => {
+    currentLang = event.target.value === "en" ? "en" : "km";
 
-  if (langSelect) {
-    langSelect.addEventListener("change", function () {
-      setLanguage(langSelect.value);
-    });
-  }
-
-  var amountInput = el("cAmt");
-  var fromSelect = el("cFrom");
-  var toSelect = el("cTo");
-  var swapButton = el("cSwap");
-  var refreshButton = el("refreshBtn");
-
-  if (amountInput) {
-    amountInput.addEventListener("input", calcAll);
-  }
-
-  if (fromSelect) {
-    fromSelect.addEventListener("change", calcAll);
-  }
-
-  if (toSelect) {
-    toSelect.addEventListener("change", calcAll);
-  }
-
-  if (swapButton) {
-    swapButton.addEventListener("click", function () {
-      if (!fromSelect || !toSelect) return;
-
-      var oldFrom = fromSelect.value;
-
-      fromSelect.value = toSelect.value;
-      toSelect.value = oldFrom;
-
-      calcAll();
-    });
-  }
-
-  document.querySelectorAll(".q-btn").forEach(function (button) {
-    button.addEventListener("click", function () {
-      if (!amountInput) return;
-
-      amountInput.value = button.getAttribute("data-n");
-      calcAll();
-    });
-  });
-
-  if (refreshButton) {
-    refreshButton.addEventListener("click", fetchMarket);
-  }
-
-  /* INITIALIZE */
-  applyTexts();
-  populateSelects();
-  calcAll();
-  fetchMarket();
-
-  /* AUTO REFRESH: 5 MINUTES */
-  window.setInterval(function () {
-    if (!document.hidden) {
-      fetchMarket();
+    if (marketData) {
+      renderAll();
     }
-  }, REFRESH_INTERVAL);
+  });
+}
 
-})();
+/* =====================================================
+   INITIALIZATION
+===================================================== */
+
+function initMarketApp() {
+  currentLang = $("langSelect")?.value === "en"
+    ? "en"
+    : "km";
+
+  setupEvents();
+
+  refreshMarketData();
+
+  window.setInterval(
+    refreshMarketData,
+    REFRESH_INTERVAL
+  );
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initMarketApp,
+    { once: true }
+  );
+} else {
+  initMarketApp();
+}
