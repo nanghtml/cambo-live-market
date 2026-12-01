@@ -2,14 +2,20 @@
 /* =========================================
    CAMBO LIVE MARKET
    Main Application JavaScript
+   Vercel API Version 2.0
 ========================================= */
 
-const API_BASE = "https://YOUR-CLOUDFLARE-WORKER.workers.dev";
+const API_BASE = "https://cambo-live-market.vercel.app";
+const API_ENDPOINT = "/api/market";
+const AUTO_REFRESH_MS = 5 * 60 * 1000;
 
 let currentLang = "km";
 let currentPage = "dashboard";
 let marketData = null;
 let isLoading = false;
+let lastError = null;
+
+const $ = selector => document.querySelector(selector);
 
 const translations = {
   km: {
@@ -52,7 +58,36 @@ const translations = {
     oilLocal: "តម្លៃប្រេងក្នុងស្រុក",
     oilGlobal: "តម្លៃប្រេងអន្តរជាតិ",
     exchangeLocal: "អត្រាប្ដូរប្រាក់ក្នុងស្រុក",
-    exchangeGlobal: "អត្រាប្ដូរប្រាក់អន្តរជាតិ"
+    exchangeGlobal: "អត្រាប្ដូរប្រាក់អន្តរជាតិ",
+    live: "កំពុងដំណើរការ",
+    stale: "ទិន្នន័យចាស់",
+    notConnected: "មិនទាន់ភ្ជាប់",
+    notConfigured: "មិនទាន់កំណត់",
+    unavailableStatus: "មិនមានទិន្នន័យ",
+    global: "អន្តរជាតិ",
+    local: "ក្នុងស្រុក",
+    goldSpot: "មាស Spot",
+    goldGram: "មាសក្នុងមួយក្រាម",
+    brent: "ប្រេង Brent",
+    wti: "ប្រេង WTI",
+    fuel: "សាំងក្នុងស្រុក",
+    diesel: "ម៉ាស៊ូតក្នុងស្រុក",
+    dataStatus: "ស្ថានភាពទិន្នន័យ",
+    lastUpdated: "ពេលអាប់ដេត",
+    marketSource: "ប្រភព",
+    noLocalGold: "មិនទាន់មានតម្លៃមាសក្នុងស្រុក",
+    noLocalFuel: "មិនទាន់មានតម្លៃប្រេងក្នុងស្រុក",
+    noOfficialRate: "មិនទាន់មានអត្រាផ្លូវការ NBC",
+    chartNotice: "មិនទាន់មានទិន្នន័យប្រវត្តិសាស្ត្រសម្រាប់បង្កើតក្រាប",
+    converterNotice: "គណនាតាមអត្រាប្ដូរប្រាក់ដែលទទួលបានពី API",
+    refresh: "អាប់ដេតឥឡូវនេះ",
+    requestError: "មានបញ្ហាក្នុងការទាញយកទិន្នន័យ",
+    usdRate: "អត្រា USD/KHR",
+    marketCategories: "ប្រភេទទីផ្សារ",
+    localOfficial: "អត្រាផ្លូវការ NBC",
+    dataDate: "កាលបរិច្ឆេទទិន្នន័យ",
+    ounce: "ក្នុងមួយអោន",
+    gram: "ក្នុងមួយក្រាម"
   },
 
   en: {
@@ -95,7 +130,36 @@ const translations = {
     oilLocal: "Local Fuel Prices",
     oilGlobal: "International Oil Prices",
     exchangeLocal: "Local Exchange Rates",
-    exchangeGlobal: "International Exchange Rates"
+    exchangeGlobal: "International Exchange Rates",
+    live: "Live",
+    stale: "Stale",
+    notConnected: "Not connected",
+    notConfigured: "Not configured",
+    unavailableStatus: "Unavailable",
+    global: "International",
+    local: "Local",
+    goldSpot: "Spot Gold",
+    goldGram: "Gold per Gram",
+    brent: "Brent Crude",
+    wti: "WTI Crude",
+    fuel: "Local Gasoline",
+    diesel: "Local Diesel",
+    dataStatus: "Data Status",
+    lastUpdated: "Last Updated",
+    marketSource: "Source",
+    noLocalGold: "Local gold prices are not connected yet",
+    noLocalFuel: "Local fuel prices are not available",
+    noOfficialRate: "Official NBC rate is not connected yet",
+    chartNotice: "Historical data is not available for charts yet",
+    converterNotice: "Calculated using exchange rates received from the API",
+    refresh: "Refresh Now",
+    requestError: "Unable to fetch market data",
+    usdRate: "USD/KHR Rate",
+    marketCategories: "Market Categories",
+    localOfficial: "NBC Official Rate",
+    dataDate: "Data Date",
+    ounce: "per Troy ounce",
+    gram: "per gram"
   }
 };
 
@@ -103,32 +167,55 @@ const translations = {
    HELPERS
 ========================================= */
 
-const $ = (selector) => document.querySelector(selector);
-
 function t(key) {
-  return translations[currentLang][key] || key;
+  return translations[currentLang]?.[key] || key;
 }
 
 function formatNumber(value, decimals = 2) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+  if (
+    value === null ||
+    value === undefined ||
+    value === "" ||
+    !Number.isFinite(Number(value))
+  ) {
     return "--";
   }
 
-  return Number(value).toLocaleString(
-    currentLang === "km" ? "en-US" : "en-US",
+  return Number(value).toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
+function formatDate(value = new Date()) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "--";
+
+  return date.toLocaleString(
+    currentLang === "km" ? "km-KH" : "en-US",
     {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals
+      dateStyle: "medium",
+      timeStyle: "short"
     }
   );
 }
 
-function formatDate(date = new Date()) {
-  return date.toLocaleString(
+function formatDateOnly(value) {
+  if (!value) return "--";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return String(value);
+  }
+
+  return date.toLocaleDateString(
     currentLang === "km" ? "km-KH" : "en-US",
     {
-      dateStyle: "full",
-      timeStyle: "short"
+      year: "numeric",
+      month: "short",
+      day: "numeric"
     }
   );
 }
@@ -148,8 +235,51 @@ function escapeHTML(value) {
   })[char]);
 }
 
+function hasValue(value) {
+  return (
+    value !== null &&
+    value !== undefined &&
+    value !== "" &&
+    Number.isFinite(Number(value))
+  );
+}
+
+function getStatusLabel(status) {
+  const labels = {
+    live: t("live"),
+    stale: t("stale"),
+    not_connected: t("notConnected"),
+    not_configured: t("notConfigured"),
+    unavailable: t("unavailableStatus")
+  };
+
+  return labels[status] || t("unavailableStatus");
+}
+
+function getStatusClass(status) {
+  if (status === "live") return "status-live";
+  if (status === "stale") return "status-stale";
+  return "status-offline";
+}
+
+function statusBadge(status) {
+  return `
+    <span class="status-badge ${getStatusClass(status)}">
+      ${escapeHTML(getStatusLabel(status))}
+    </span>
+  `;
+}
+
+function numberCell(value, decimals = 2) {
+  return hasValue(value) ? formatNumber(value, decimals) : "--";
+}
+
+function sourceCell(value) {
+  return escapeHTML(value || "--");
+}
+
 /* =========================================
-   DATE AND TIME
+   CLOCK
 ========================================= */
 
 function updateClock() {
@@ -170,7 +300,6 @@ function changeLanguage(language) {
   if (!translations[language]) return;
 
   currentLang = language;
-
   document.documentElement.lang = language;
 
   document.querySelectorAll("[data-i18n]").forEach(element => {
@@ -179,6 +308,7 @@ function changeLanguage(language) {
   });
 
   renderCurrentPage();
+  updateLastUpdated();
 }
 
 $("#languageSelect")?.addEventListener("change", event => {
@@ -237,10 +367,17 @@ function navigateTo(page) {
   renderCurrentPage();
 }
 
-document.querySelectorAll("[data-page]").forEach(item => {
-  item.addEventListener("click", () => {
-    navigateTo(item.dataset.page);
-  });
+/* Event delegation supports dynamically rendered category cards */
+document.addEventListener("click", event => {
+  const pageElement = event.target.closest("[data-page]");
+
+  if (!pageElement) return;
+
+  const page = pageElement.dataset.page;
+
+  if (pageTitles[page]) {
+    navigateTo(page);
+  }
 });
 
 /* =========================================
@@ -248,21 +385,42 @@ document.querySelectorAll("[data-page]").forEach(item => {
 ========================================= */
 
 async function apiRequest(endpoint) {
-  const response = await fetch(
-    `${API_BASE}${endpoint}`,
-    {
+  const separator = endpoint.includes("?") ? "&" : "?";
+
+  const url =
+    `${API_BASE}${endpoint}${separator}_=${Date.now()}`;
+
+  const controller = new AbortController();
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 20000);
+
+  try {
+    const response = await fetch(url, {
       method: "GET",
       headers: {
         Accept: "application/json"
-      }
+      },
+      cache: "no-store",
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.status}`);
     }
-  );
 
-  if (!response.ok) {
-    throw new Error(`API Error: ${response.status}`);
+    const data = await response.json();
+
+    if (!data || data.success !== true) {
+      throw new Error("Invalid API response");
+    }
+
+    return data;
+
+  } finally {
+    clearTimeout(timeout);
   }
-
-  return response.json();
 }
 
 /* =========================================
@@ -276,36 +434,53 @@ async function loadMarketData() {
 
   setText("#lastUpdated", t("loading"));
 
-  try {
-    const data = await apiRequest("/api/market");
+  const refreshButton = $("#refreshBtn");
 
-    if (!data || typeof data !== "object") {
-      throw new Error("Invalid market response");
-    }
+  if (refreshButton) {
+    refreshButton.disabled = true;
+    refreshButton.classList.add("loading");
+  }
+
+  try {
+    const data = await apiRequest(API_ENDPOINT);
 
     marketData = data;
+    lastError = null;
 
     updateDashboard();
-
-    setText(
-      "#lastUpdated",
-      `${t("updated")}: ${formatDate(
-        data.updatedAt ? new Date(data.updatedAt) : new Date()
-      )}`
-    );
-
+    updateLastUpdated();
     renderCurrentPage();
 
+    console.log("CAMBO LIVE MARKET:", data);
+
   } catch (error) {
-    console.error("Market API:", error);
+    lastError = error;
 
-    setText("#lastUpdated", t("unavailable"));
+    console.error("Market API Error:", error);
 
-    renderUnavailableCards();
+    if (!marketData) {
+      renderUnavailableCards();
+    }
+
+    setText("#lastUpdated", t("error"));
 
   } finally {
     isLoading = false;
+
+    if (refreshButton) {
+      refreshButton.disabled = false;
+      refreshButton.classList.remove("loading");
+    }
   }
+}
+
+function updateLastUpdated() {
+  if (!marketData?.updatedAt) return;
+
+  setText(
+    "#lastUpdated",
+    `${t("updated")}: ${formatDate(marketData.updatedAt)}`
+  );
 }
 
 /* =========================================
@@ -321,130 +496,68 @@ function updateDashboard() {
 
   setText(
     "#usdRate",
-    exchange.usdKhr
+    hasValue(exchange.usdKhr)
       ? `${formatNumber(exchange.usdKhr, 0)} ៛`
       : "--"
   );
 
   setText(
     "#goldPrice",
-    gold.spotUsd
+    hasValue(gold.spotUsd)
       ? `$${formatNumber(gold.spotUsd)}`
       : "--"
   );
 
   setText(
     "#oilPrice",
-    oil.brentUsd
+    hasValue(oil.brentUsd)
       ? `$${formatNumber(oil.brentUsd)}`
       : "--"
   );
 
   setText(
     "#fuelPrice",
-    oil.localGasolineKhr
+    hasValue(oil.localGasolineKhr)
       ? `${formatNumber(oil.localGasolineKhr, 0)} ៛`
       : "--"
   );
 }
 
 function renderUnavailableCards() {
-  if (marketData) return;
-
   ["#usdRate", "#goldPrice", "#oilPrice", "#fuelPrice"].forEach(id => {
     setText(id, "--");
   });
 }
 
 /* =========================================
-   PAGE RENDERING
+   DASHBOARD CARD
 ========================================= */
 
-function renderCurrentPage() {
-  const container = $("#pageContent");
+function dashboardCard(icon, name, value, unit, tag, status = "live", source = "") {
+  const decimals = unit === "៛" ? 0 : 2;
 
-  if (!container) return;
+  let formatted = "--";
 
-  if (currentPage === "dashboard") {
-    container.innerHTML = dashboardTemplate();
-    updateDashboard();
-    return;
+  if (hasValue(value)) {
+    formatted = unit === "$"
+      ? `$${formatNumber(value, decimals)}`
+      : `${formatNumber(value, decimals)} ${unit}`;
   }
-
-  const templates = {
-    exchange: exchangeTemplate,
-    gold: goldTemplate,
-    oil: oilTemplate,
-    charts: chartsTemplate,
-    converter: converterTemplate
-  };
-
-  container.innerHTML = templates[currentPage]();
-  attachPageEvents();
-}
-
-/* =========================================
-   DASHBOARD TEMPLATE
-========================================= */
-
-function dashboardTemplate() {
-  return `
-    <div class="welcome-section">
-      <div>
-        <span class="eyebrow">CAMBODIA & GLOBAL MARKETS</span>
-        <h2>${t("overview")}</h2>
-        <p>${t("overviewDesc")}</p>
-      </div>
-      <div class="date-chip">${formatDate()}</div>
-    </div>
-
-    <div class="section-heading">
-      <div>
-        <h3>${t("marketOverview")}</h3>
-        <p>${t("marketOverviewDesc")}</p>
-      </div>
-      <span class="update-time">${t("updated")}</span>
-    </div>
-
-    <div class="market-grid">
-      ${dashboardCard("$", "USD / KHR", marketData?.exchange?.usdKhr, "៛", "EXCHANGE")}
-      ${dashboardCard("◇", "GOLD / USD", marketData?.gold?.spotUsd, "$", "GOLD")}
-      ${dashboardCard("◉", "BRENT CRUDE", marketData?.oil?.brentUsd, "$", "GLOBAL")}
-      ${dashboardCard("៛", "FUEL PRICE", marketData?.oil?.localGasolineKhr, "៛", "CAMBODIA")}
-    </div>
-
-    <div class="section-heading">
-      <div>
-        <h3>Market Categories</h3>
-        <p>Local and International Markets</p>
-      </div>
-    </div>
-
-    <div class="category-grid">
-      ${categoryCard("exchange", "$", "Exchange Rates")}
-      ${categoryCard("gold", "◇", "Gold Market")}
-      ${categoryCard("oil", "◉", "Oil & Fuel")}
-      ${categoryCard("charts", "⌁", "Market Charts")}
-    </div>
-  `;
-}
-
-function dashboardCard(icon, name, value, unit, tag) {
-  const formatted = value == null
-    ? "--"
-    : `${unit === "$" ? "$" : ""}${formatNumber(value)}${unit === "៛" ? " ៛" : ""}`;
 
   return `
     <article class="market-card">
       <div class="card-top">
         <div class="asset-icon">${icon}</div>
-        <span class="asset-tag">${tag}</span>
+        <span class="asset-tag">${escapeHTML(tag)}</span>
       </div>
-      <p>${name}</p>
+
+      <p>${escapeHTML(name)}</p>
+
       <h2>${formatted}</h2>
+
       <div class="card-footer">
-        <span>${t("noData")}</span>
-        <span class="source-label">${tag}</span>
+        ${statusBadge(status)}
+        <span class="source-label">${escapeHTML(source)}</span>
       </div>
     </article>
   `;
@@ -455,11 +568,130 @@ function categoryCard(page, icon, name) {
     <article class="category-card" data-page="${page}">
       <div class="category-icon">${icon}</div>
       <div>
-        <h3>${name}</h3>
-        <p>${t(page)}</p>
+        <h3>${escapeHTML(name)}</h3>
+        <p>${escapeHTML(t(page))}</p>
       </div>
       <span>→</span>
     </article>
+  `;
+}
+
+/* =========================================
+   DASHBOARD TEMPLATE
+========================================= */
+
+function dashboardTemplate() {
+  const exchange = marketData?.exchange || {};
+  const gold = marketData?.gold || {};
+  const oil = marketData?.oil || {};
+
+  return `
+    <div class="welcome-section">
+      <div>
+        <span class="eyebrow">CAMBODIA & GLOBAL MARKETS</span>
+        <h2>${t("overview")}</h2>
+        <p>${t("overviewDesc")}</p>
+      </div>
+
+      <div class="date-chip">${formatDate()}</div>
+    </div>
+
+    <div class="section-heading">
+      <div>
+        <h3>${t("marketOverview")}</h3>
+        <p>${t("marketOverviewDesc")}</p>
+      </div>
+
+      <span class="update-time">${t("updated")}</span>
+    </div>
+
+    <div class="market-grid">
+
+      ${dashboardCard(
+        "$",
+        "USD / KHR",
+        exchange.usdKhr,
+        "៛",
+        "EXCHANGE",
+        exchange.status,
+        exchange.source
+      )}
+
+      ${dashboardCard(
+        "◇",
+        "GOLD / USD",
+        gold.spotUsd,
+        "$",
+        "GOLD",
+        gold.status,
+        gold.source
+      )}
+
+      ${dashboardCard(
+        "◉",
+        "BRENT CRUDE",
+        oil.brentUsd,
+        "$",
+        "OIL",
+        oil.status,
+        oil.sources?.international
+      )}
+
+      ${dashboardCard(
+        "៛",
+        "LOCAL GASOLINE",
+        oil.localGasolineKhr,
+        "៛",
+        "CAMBODIA",
+        oil.localStatus,
+        oil.fuelSource || oil.sources?.local
+      )}
+
+    </div>
+
+    <div class="section-heading">
+      <div>
+        <h3>${t("marketCategories")}</h3>
+        <p>${t("marketOverviewDesc")}</p>
+      </div>
+    </div>
+
+    <div class="category-grid">
+      ${categoryCard("exchange", "$", "Exchange Rates")}
+      ${categoryCard("gold", "◇", "Gold Market")}
+      ${categoryCard("oil", "◉", "Oil & Fuel")}
+      ${categoryCard("charts", "⌁", "Market Charts")}
+    </div>
+
+    <div class="section-heading">
+      <div>
+        <h3>${t("dataStatus")}</h3>
+      </div>
+    </div>
+
+    ${statusOverview()}
+  `;
+}
+
+function statusOverview() {
+  const statuses = marketData?.sourceStatus || {};
+
+  const items = [
+    ["Exchange", statuses.exchange],
+    ["Gold", statuses.gold],
+    ["Oil", statuses.oil],
+    ["Local Fuel", statuses.fuel]
+  ];
+
+  return `
+    <div class="market-card">
+      ${items.map(([name, status]) => `
+        <div class="card-footer" style="padding:10px 0">
+          <span>${name}</span>
+          ${statusBadge(status)}
+        </div>
+      `).join("")}
+    </div>
   `;
 }
 
@@ -468,7 +700,30 @@ function categoryCard(page, icon, name) {
 ========================================= */
 
 function exchangeTemplate() {
-  const rates = marketData?.exchange?.rates || [];
+  const exchange = marketData?.exchange || {};
+  const rates = exchange.rates || [];
+  const international = exchange.international || [];
+
+  const localRows = [
+    [
+      "USD",
+      numberCell(exchange.usdKhr, 2),
+      exchange.source || "--"
+    ],
+    ...rates.map(rate => [
+      rate.currency,
+      numberCell(rate.rateKhr, 4),
+      rate.source || "--"
+    ])
+  ];
+
+  const internationalRows = international.map(rate => [
+    rate.currency,
+    numberCell(rate.rateUsd, 6),
+    rate.source || "--"
+  ]);
+
+  const official = exchange.localOfficial || {};
 
   return `
     <div class="welcome-section">
@@ -479,20 +734,25 @@ function exchangeTemplate() {
       </div>
     </div>
 
+    <div class="market-grid">
+      ${dashboardCard(
+        "$",
+        "USD / KHR",
+        exchange.usdKhr,
+        "៛",
+        "EXCHANGE",
+        exchange.status,
+        exchange.source
+      )}
+    </div>
+
     <div class="section-heading">
       <h3>${t("cambodia")}</h3>
     </div>
 
     ${dataTable(
       ["Currency", "Rate (KHR)", "Source"],
-      [
-        ["USD", marketData?.exchange?.usdKhr, "NBC"],
-        ...rates.map(rate => [
-          rate.currency,
-          rate.rateKhr,
-          rate.source || "API"
-        ])
-      ]
+      localRows
     )}
 
     <div class="section-heading">
@@ -501,12 +761,29 @@ function exchangeTemplate() {
 
     ${dataTable(
       ["Currency", "Rate (USD)", "Source"],
-      (marketData?.exchange?.international || []).map(rate => [
-        rate.currency,
-        rate.rateUsd,
-        rate.source || "API"
-      ])
+      internationalRows
     )}
+
+    <div class="section-heading">
+      <h3>${t("localOfficial")}</h3>
+    </div>
+
+    <div class="market-card">
+      <div class="card-footer">
+        <strong>${t("localOfficial")}</strong>
+        ${statusBadge(official.status)}
+      </div>
+
+      <h2 style="margin-top:15px">
+        ${hasValue(official.value)
+          ? `${formatNumber(official.value, 2)} ៛`
+          : "--"}
+      </h2>
+
+      <p style="color:var(--muted);margin-top:8px">
+        ${escapeHTML(official.note || t("noOfficialRate"))}
+      </p>
+    </div>
   `;
 }
 
@@ -515,7 +792,15 @@ function exchangeTemplate() {
 ========================================= */
 
 function goldTemplate() {
-  const local = marketData?.gold?.local || [];
+  const gold = marketData?.gold || {};
+  const local = gold.local || [];
+
+  const localRows = local.map(item => [
+    item.purity || "--",
+    numberCell(item.buyPriceKhr, 0),
+    numberCell(item.sellPriceKhr, 0),
+    item.source || "--"
+  ]);
 
   return `
     <div class="welcome-section">
@@ -527,23 +812,61 @@ function goldTemplate() {
     </div>
 
     <div class="market-grid">
-      ${dashboardCard("◇", "SPOT GOLD / OZ", marketData?.gold?.spotUsd, "$", "GLOBAL")}
-      ${dashboardCard("◇", "SPOT GOLD / GRAM", marketData?.gold?.gramUsd, "$", "GLOBAL")}
+
+      ${dashboardCard(
+        "◇",
+        "SPOT GOLD / OZ",
+        gold.spotUsd,
+        "$",
+        "GLOBAL",
+        gold.status,
+        gold.source
+      )}
+
+      ${dashboardCard(
+        "◇",
+        "SPOT GOLD / GRAM",
+        gold.gramUsd,
+        "$",
+        "GLOBAL",
+        gold.status,
+        gold.source
+      )}
+
+    </div>
+
+    <div class="market-card" style="margin-bottom:20px">
+      <div class="card-footer">
+        <span>${t("dataDate")}</span>
+        <strong>${formatDate(gold.asOf)}</strong>
+      </div>
+
+      <div class="card-footer" style="margin-top:12px">
+        <span>${t("source")}</span>
+        <strong>${escapeHTML(gold.source || "--")}</strong>
+      </div>
+
+      <div class="card-footer" style="margin-top:12px">
+        <span>Delayed</span>
+        <strong>${gold.delayedMinutes ?? "--"} minutes</strong>
+      </div>
     </div>
 
     <div class="section-heading">
       <h3>${t("goldLocal")}</h3>
+      ${statusBadge(gold.localStatus)}
     </div>
 
-    ${dataTable(
-      ["Purity", "Buy Price", "Sell Price", "Source"],
-      local.map(item => [
-        item.purity,
-        item.buyPriceKhr,
-        item.sellPriceKhr,
-        item.source
-      ])
-    )}
+    ${local.length
+      ? dataTable(
+          ["Purity", "Buy Price (KHR)", "Sell Price (KHR)", "Source"],
+          localRows
+        )
+      : `<div class="market-card">
+          <p>${escapeHTML(gold.localNote || t("noLocalGold"))}</p>
+          ${statusBadge(gold.localStatus)}
+        </div>`
+    }
   `;
 }
 
@@ -552,7 +875,15 @@ function goldTemplate() {
 ========================================= */
 
 function oilTemplate() {
-  const local = marketData?.oil?.local || [];
+  const oil = marketData?.oil || {};
+  const local = oil.local || [];
+
+  const localRows = local.map(item => [
+    item.type || "--",
+    numberCell(item.priceKhr, 0),
+    item.source || "--",
+    item.date || "--"
+  ]);
 
   return `
     <div class="welcome-section">
@@ -564,23 +895,90 @@ function oilTemplate() {
     </div>
 
     <div class="market-grid">
-      ${dashboardCard("◉", "BRENT CRUDE", marketData?.oil?.brentUsd, "$", "GLOBAL")}
-      ${dashboardCard("◉", "WTI CRUDE", marketData?.oil?.wtiUsd, "$", "GLOBAL")}
+
+      ${dashboardCard(
+        "◉",
+        "BRENT CRUDE",
+        oil.brentUsd,
+        "$",
+        "GLOBAL",
+        oil.status,
+        oil.sources?.international
+      )}
+
+      ${dashboardCard(
+        "◉",
+        "WTI CRUDE",
+        oil.wtiUsd,
+        "$",
+        "GLOBAL",
+        oil.status,
+        oil.sources?.international
+      )}
+
+    </div>
+
+    <div class="market-card" style="margin-bottom:20px">
+      <h3>International Oil Data</h3>
+
+      <div class="card-footer" style="margin-top:15px">
+        <span>Brent Date</span>
+        <strong>${formatDateOnly(oil.brentDate)}</strong>
+      </div>
+
+      <div class="card-footer" style="margin-top:12px">
+        <span>WTI Date</span>
+        <strong>${formatDateOnly(oil.wtiDate)}</strong>
+      </div>
+
+      <div class="card-footer" style="margin-top:12px">
+        <span>${t("source")}</span>
+        <strong>${escapeHTML(oil.sources?.international || "--")}</strong>
+      </div>
     </div>
 
     <div class="section-heading">
       <h3>${t("oilLocal")}</h3>
+      ${statusBadge(oil.localStatus)}
     </div>
 
-    ${dataTable(
-      ["Fuel Type", "Price (KHR)", "Source", "Date"],
-      local.map(item => [
-        item.type,
-        item.priceKhr,
-        item.source,
-        item.date
-      ])
-    )}
+    <div class="market-grid">
+
+      ${dashboardCard(
+        "៛",
+        "LOCAL GASOLINE",
+        oil.localGasolineKhr,
+        "៛",
+        "CAMBODIA",
+        oil.localStatus,
+        oil.fuelSource || oil.sources?.local
+      )}
+
+      ${dashboardCard(
+        "៛",
+        "LOCAL DIESEL",
+        oil.localDieselKhr,
+        "៛",
+        "CAMBODIA",
+        oil.localStatus,
+        oil.fuelSource || oil.sources?.local
+      )}
+
+    </div>
+
+    ${local.length
+      ? dataTable(
+          ["Fuel Type", "Price (KHR)", "Source", "Date"],
+          localRows
+        )
+      : `<div class="market-card">
+          <p>${t("noLocalFuel")}</p>
+          <p style="color:var(--muted);margin-top:8px">
+            ${escapeHTML(oil.fuelError || oil.localDate || "")}
+          </p>
+          ${statusBadge(oil.localStatus)}
+        </div>`
+    }
   `;
 }
 
@@ -601,8 +999,40 @@ function chartsTemplate() {
     <div class="market-card">
       <h3>Market Historical Data</h3>
       <p style="color:var(--muted);margin-top:10px">
-        ${t("noData")}
+        ${t("chartNotice")}
       </p>
+    </div>
+
+    <div class="market-card" style="margin-top:15px">
+      <h3>Current Market Values</h3>
+
+      <div class="card-footer" style="margin-top:15px">
+        <span>USD / KHR</span>
+        <strong>
+          ${formatNumber(marketData?.exchange?.usdKhr, 2)} ៛
+        </strong>
+      </div>
+
+      <div class="card-footer" style="margin-top:12px">
+        <span>Gold / USD</span>
+        <strong>
+          $${formatNumber(marketData?.gold?.spotUsd)}
+        </strong>
+      </div>
+
+      <div class="card-footer" style="margin-top:12px">
+        <span>Brent / USD</span>
+        <strong>
+          $${formatNumber(marketData?.oil?.brentUsd)}
+        </strong>
+      </div>
+
+      <div class="card-footer" style="margin-top:12px">
+        <span>WTI / USD</span>
+        <strong>
+          $${formatNumber(marketData?.oil?.wtiUsd)}
+        </strong>
+      </div>
     </div>
   `;
 }
@@ -612,6 +1042,14 @@ function chartsTemplate() {
 ========================================= */
 
 function converterTemplate() {
+  const rates = marketData?.exchange?.converterRates || {};
+
+  const currencies = Object.keys(rates);
+
+  const options = currencies.map(currency => `
+    <option value="${escapeHTML(currency)}">${escapeHTML(currency)}</option>
+  `).join("");
+
   return `
     <div class="welcome-section">
       <div>
@@ -621,35 +1059,49 @@ function converterTemplate() {
     </div>
 
     <div class="market-card" style="max-width:550px">
-      <label>${t("amount")}</label>
-      <input id="convertAmount" type="number" min="0" value="1"
-        style="width:100%;padding:12px;margin:10px 0;border:1px solid var(--border);border-radius:9px">
 
-      <label>${t("from")}</label>
-      <select id="convertFrom"
-        style="width:100%;padding:12px;margin:10px 0;border:1px solid var(--border);border-radius:9px">
-        <option value="USD">USD</option>
-        <option value="KHR">KHR</option>
-        <option value="THB">THB</option>
+      <label for="convertAmount">${t("amount")}</label>
+
+      <input
+        id="convertAmount"
+        type="number"
+        min="0"
+        step="any"
+        value="1"
+        style="width:100%;padding:12px;margin:10px 0;border:1px solid var(--border);border-radius:9px"
+      >
+
+      <label for="convertFrom">${t("from")}</label>
+
+      <select
+        id="convertFrom"
+        style="width:100%;padding:12px;margin:10px 0;border:1px solid var(--border);border-radius:9px"
+      >
+        ${options}
       </select>
 
-      <label>${t("to")}</label>
-      <select id="convertTo"
-        style="width:100%;padding:12px;margin:10px 0;border:1px solid var(--border);border-radius:9px">
-        <option value="KHR">KHR</option>
-        <option value="USD">USD</option>
-        <option value="THB">THB</option>
+      <label for="convertTo">${t("to")}</label>
+
+      <select
+        id="convertTo"
+        style="width:100%;padding:12px;margin:10px 0;border:1px solid var(--border);border-radius:9px"
+      >
+        ${options}
       </select>
 
-      <button id="calculateBtn"
-        style="width:100%;padding:13px;border:0;border-radius:9px;background:var(--primary);color:white;margin-top:12px">
+      <button
+        id="calculateBtn"
+        style="width:100%;padding:13px;border:0;border-radius:9px;background:var(--primary);color:white;margin-top:12px;cursor:pointer"
+      >
         ${t("calculate")}
       </button>
 
       <h2 id="convertResult" style="margin-top:20px">--</h2>
+
       <p id="convertSource" style="color:var(--muted);margin-top:8px">
-        ${t("noData")}
+        ${t("converterNotice")}
       </p>
+
     </div>
   `;
 }
@@ -660,12 +1112,18 @@ function converterTemplate() {
 
 function dataTable(headers, rows) {
   if (!rows.length) {
-    return `<div class="market-card">${t("noData")}</div>`;
+    return `
+      <div class="market-card">
+        ${t("noData")}
+      </div>
+    `;
   }
 
   return `
-    <div style="overflow-x:auto;background:white;border:1px solid var(--border);border-radius:13px;margin-bottom:20px">
+    <div style="overflow-x:auto;background:var(--card,white);border:1px solid var(--border);border-radius:13px;margin-bottom:20px">
+
       <table style="width:100%;border-collapse:collapse;min-width:400px">
+
         <thead>
           <tr>
             ${headers.map(header => `
@@ -675,6 +1133,7 @@ function dataTable(headers, rows) {
             `).join("")}
           </tr>
         </thead>
+
         <tbody>
           ${rows.map(row => `
             <tr>
@@ -686,23 +1145,43 @@ function dataTable(headers, rows) {
             </tr>
           `).join("")}
         </tbody>
+
       </table>
     </div>
   `;
 }
 
 /* =========================================
-   PAGE EVENTS
+   PAGE RENDERING
 ========================================= */
 
-function attachPageEvents() {
-  document.querySelectorAll("[data-page]").forEach(item => {
-    item.addEventListener("click", () => {
-      navigateTo(item.dataset.page);
-    });
-  });
+function renderCurrentPage() {
+  const container = $("#pageContent");
 
-  $("#calculateBtn")?.addEventListener("click", calculateCurrency);
+  if (!container) return;
+
+  const templates = {
+    dashboard: dashboardTemplate,
+    exchange: exchangeTemplate,
+    gold: goldTemplate,
+    oil: oilTemplate,
+    charts: chartsTemplate,
+    converter: converterTemplate
+  };
+
+  const template = templates[currentPage];
+
+  if (!template) return;
+
+  container.innerHTML = template();
+
+  if (currentPage === "dashboard") {
+    updateDashboard();
+  }
+
+  if (currentPage === "converter") {
+    attachConverterEvents();
+  }
 }
 
 /* =========================================
@@ -714,7 +1193,11 @@ function calculateCurrency() {
   const from = $("#convertFrom")?.value;
   const to = $("#convertTo")?.value;
 
-  if (!Number.isFinite(amount) || amount < 0 || !marketData) {
+  if (
+    !Number.isFinite(amount) ||
+    amount < 0 ||
+    !marketData
+  ) {
     setText("#convertResult", "--");
     setText("#convertSource", t("noData"));
     return;
@@ -722,21 +1205,21 @@ function calculateCurrency() {
 
   const rates = marketData.exchange?.converterRates || {};
 
-  const fromRate = rates[from];
-  const toRate = rates[to];
+  const fromRate = Number(rates[from]);
+  const toRate = Number(rates[to]);
 
   if (
-    !Number.isFinite(Number(fromRate)) ||
-    !Number.isFinite(Number(toRate)) ||
-    Number(fromRate) <= 0 ||
-    Number(toRate) <= 0
+    !Number.isFinite(fromRate) ||
+    !Number.isFinite(toRate) ||
+    fromRate <= 0 ||
+    toRate <= 0
   ) {
     setText("#convertResult", "--");
     setText("#convertSource", t("noData"));
     return;
   }
 
-  const result = amount * Number(toRate) / Number(fromRate);
+  const result = amount * toRate / fromRate;
 
   setText(
     "#convertResult",
@@ -745,17 +1228,39 @@ function calculateCurrency() {
 
   setText(
     "#convertSource",
-    `${from} → ${to}`
+    `${from} → ${to} · ${t("converterNotice")}`
   );
+}
+
+function attachConverterEvents() {
+  $("#calculateBtn")?.addEventListener("click", calculateCurrency);
+
+  $("#convertAmount")?.addEventListener("input", calculateCurrency);
+
+  $("#convertFrom")?.addEventListener("change", calculateCurrency);
+
+  $("#convertTo")?.addEventListener("change", calculateCurrency);
+
+  calculateCurrency();
 }
 
 /* =========================================
    REFRESH
 ========================================= */
 
-$("#refreshBtn")?.addEventListener("click", async () => {
-  await loadMarketData();
+$("#refreshBtn")?.addEventListener("click", () => {
+  loadMarketData();
 });
+
+/* =========================================
+   AUTO REFRESH
+========================================= */
+
+setInterval(() => {
+  if (!document.hidden) {
+    loadMarketData();
+  }
+}, AUTO_REFRESH_MS);
 
 /* =========================================
    INITIALIZE
@@ -763,7 +1268,9 @@ $("#refreshBtn")?.addEventListener("click", async () => {
 
 function initializeApp() {
   updateClock();
+
   renderCurrentPage();
+
   loadMarketData();
 }
 
