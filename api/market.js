@@ -2,7 +2,7 @@
 /* =====================================================
    CAMBO LIVE MARKET
    COMPLETE BACKEND API
-   Version: 3.2.0
+   Version: 3.3.0
 
    Exchange:
    - Cambodia official USD/KHR
@@ -19,16 +19,17 @@
    Fuel:
    - Cambodia MEF DataEF
 
-   FIX v3.2.0:
-   - Separate bank timeout
-   - Try Personal and Business bank pages
-   - Improved HTML table extraction
-   - Improved currency pair parsing
-   - Improved bank date extraction
-   - Preserve all existing API response fields
+   FIX v3.3.0:
+   - Parallel KB PRASAC page requests
+   - Direct + Jina Reader fallback
+   - HTML + Markdown table extraction
+   - Improved bank rate/date parsing
+   - Detailed bank source errors
+   - No hardcoded bank rates
+   - Preserve existing API response fields
 ===================================================== */
 
-const VERSION = "3.2.0";
+const VERSION = "3.3.0";
 
 const SOURCES = {
   exchange:
@@ -53,7 +54,7 @@ const SOURCES = {
 };
 
 const TIMEOUT = 15000;
-const BANK_TIMEOUT = 22000;
+const BANK_TIMEOUT = 14000;
 const OUNCE_TO_GRAM = 31.1034768;
 
 /* =====================================================
@@ -89,13 +90,13 @@ async function fetchText(url, headers = {}, timeout = TIMEOUT) {
     redirect: "follow"
   });
 
-  const text = await response.text();
+  const body = await response.text();
 
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
 
-  return text;
+  return body;
 }
 
 async function fetchJSON(url, headers = {}) {
@@ -105,12 +106,12 @@ async function fetchJSON(url, headers = {}) {
     signal: AbortSignal.timeout(TIMEOUT)
   });
 
-  const text = await response.text();
+  const body = await response.text();
 
   let data;
 
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(body);
   } catch {
     throw new Error(
       `Invalid JSON response: HTTP ${response.status}`
@@ -152,7 +153,10 @@ function numberOrNull(value) {
 }
 
 function statusError(error) {
-  if (error?.name === "TimeoutError") {
+  if (
+    error?.name === "TimeoutError" ||
+    error?.name === "AbortError"
+  ) {
     return "Request timed out";
   }
 
@@ -457,7 +461,7 @@ async function getOfficialExchange() {
       SOURCES.official,
       {
         "User-Agent":
-          "Mozilla/5.0 CAMBO-LIVE-MARKET/3.2",
+          "Mozilla/5.0 CAMBO-LIVE-MARKET/3.3",
         "Accept":
           "text/html,application/xhtml+xml",
         "Accept-Language": "en-US,en;q=0.9,km;q=0.8"
@@ -529,7 +533,7 @@ async function getOfficialExchange() {
 }
 
 /* =====================================================
-   6. KB PRASAC BANK EXCHANGE
+   6. KB PRASAC BANK EXCHANGE - v3.3.0
 ===================================================== */
 
 function cleanBankNumber(value) {
@@ -542,16 +546,63 @@ function cleanBankNumber(value) {
       .replace(/<[^>]*>/g, "")
       .replace(/,/g, "")
       .replace(/\s/g, "")
-      .trim()
+      .replace(/[^\d.-]/g, "")
   );
 }
 
-function extractBankRows(html) {
+function normalizeBankPair(value) {
+  return String(value || "")
+    .toUpperCase()
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, "")
+    .replace(/\s/g, "")
+    .replace(/[–—−]/g, "-")
+    .replace(/_/g, "-");
+}
+
+function addBankRate(results, pairValue, buyValue, sellValue) {
+  const pairMatch = normalizeBankPair(pairValue).match(
+    /^([A-Z]{3})[-/]([A-Z]{3})$/
+  );
+
+  if (!pairMatch) return;
+
+  const buy = cleanBankNumber(buyValue);
+  const sell = cleanBankNumber(sellValue);
+
+  if (
+    buy === null ||
+    sell === null ||
+    buy <= 0 ||
+    sell <= 0
+  ) {
+    return;
+  }
+
+  const pair = `${pairMatch[1]}/${pairMatch[2]}`;
+
+  if (results.some(item => item.pair === pair)) {
+    return;
+  }
+
+  results.push({
+    base: pairMatch[1],
+    quote: pairMatch[2],
+    pair,
+    buy,
+    sell,
+    source: "KB PRASAC Bank"
+  });
+}
+
+function extractBankRows(content) {
+  const results = [];
+  const html = String(content || "");
+
+  // Method 1: Standard HTML table rows.
   const rows = html.match(
     /<tr\b[^>]*>[\s\S]*?<\/tr>/gi
   ) || [];
-
-  const results = [];
 
   for (const row of rows) {
     const cells = row.match(
@@ -564,55 +615,76 @@ function extractBankRows(html) {
 
     if (values.length < 3) continue;
 
-    const pairText = values[0]
-      .toUpperCase()
-      .replace(/\s/g, "")
-      .replace(/[–—]/g, "-");
-
-    const pairMatch = pairText.match(
-      /^([A-Z]{3})[-/]([A-Z]{3})$/
+    addBankRate(
+      results,
+      values[0],
+      values[1],
+      values[2]
     );
+  }
 
-    if (!pairMatch) continue;
+  // Method 2: Markdown tables from reader/proxy.
+  const lines = html.split(/\r?\n/);
 
-    const buy = cleanBankNumber(values[1]);
-    const sell = cleanBankNumber(values[2]);
+  for (const line of lines) {
+    if (!line.includes("|")) continue;
+
+    const cells = line
+      .split("|")
+      .map(cell =>
+        cell
+          .replace(/<[^>]*>/g, "")
+          .replace(/\*\*/g, "")
+          .replace(/`/g, "")
+          .trim()
+      )
+      .filter(Boolean);
+
+    if (cells.length < 3) continue;
 
     if (
-      buy === null ||
-      sell === null ||
-      buy <= 0 ||
-      sell <= 0
+      cells.some(cell =>
+        /^:?-{2,}:?$/.test(cell)
+      )
     ) {
       continue;
     }
 
-    const pair =
-      `${pairMatch[1]}/${pairMatch[2]}`;
+    addBankRate(
+      results,
+      cells[0],
+      cells[1],
+      cells[2]
+    );
+  }
 
-    if (results.some(item => item.pair === pair)) {
-      continue;
-    }
+  // Method 3: Plain text pair rows.
+  const plainText = stripHTML(html);
 
-    results.push({
-      base: pairMatch[1],
-      quote: pairMatch[2],
-      pair,
-      buy,
-      sell,
-      source: "KB PRASAC Bank"
-    });
+  const pairPattern =
+    /\b([A-Z]{3})\s*[-/]\s*([A-Z]{3})\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)/g;
+
+  let match;
+
+  while ((match = pairPattern.exec(plainText))) {
+    addBankRate(
+      results,
+      `${match[1]}-${match[2]}`,
+      match[3],
+      match[4]
+    );
   }
 
   return results;
 }
 
-function extractBankUpdatedDate(html) {
-  const text = stripHTML(html);
+function extractBankUpdatedDate(content) {
+  const text = stripHTML(content);
 
   const patterns = [
-    /Updated Date\s*:\s*(.{5,80}?)(?:Currencies|Remark|$)/i,
-    /Upload Date\s*:\s*(.{5,80}?)(?:Currencies|Remark|$)/i,
+    /Updated Date\s*:\s*(.{5,100}?)(?:Currencies|Remark|$)/i,
+    /Upload Date\s*:\s*(.{5,100}?)(?:Currencies|Remark|$)/i,
+    /Updated\s*:\s*(.{5,80}?)(?:Currencies|Remark|$)/i,
     /Date\s*:\s*(\d{1,2}\s+\w+\s+20\d{2}(?:\s+at\s+[^|]+)?)/i
   ];
 
@@ -629,91 +701,150 @@ function extractBankUpdatedDate(html) {
   return null;
 }
 
-async function fetchBankPage(url) {
-  return fetchText(
-    url,
-    {
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-      "Accept":
-        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "Accept-Language":
-        "en-US,en;q=0.9",
-      "Cache-Control": "no-cache",
-      "Pragma": "no-cache"
-    },
-    BANK_TIMEOUT
-  );
+function getBankRequestHeaders() {
+  return {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept":
+      "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.7",
+    "Accept-Language":
+      "en-US,en;q=0.9",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache"
+  };
 }
 
-async function getBankExchange() {
-  const errors = [];
+function makeBankAttempts() {
+  const attempts = [];
 
-  // Try the two official KB PRASAC pages.
-  for (const url of SOURCES.bank) {
-    try {
-      const html = await fetchBankPage(url);
+  for (const officialUrl of SOURCES.bank) {
+    attempts.push({
+      type: "direct",
+      officialUrl,
+      requestUrl: officialUrl
+    });
 
-      const rates = extractBankRows(html);
+    attempts.push({
+      type: "reader",
+      officialUrl,
+      requestUrl:
+        `https://r.jina.ai/${officialUrl}`
+    });
+  }
 
-      if (!rates.length) {
-        throw new Error(
-          "Bank page loaded but no valid exchange table was found"
-        );
-      }
+  return attempts;
+}
 
-      const usdKhr = rates.find(
-        item => item.pair === "USD/KHR"
-      );
+async function fetchBankAttempt(attempt) {
+  const headers = getBankRequestHeaders();
 
-      const thbKhr = rates.find(
-        item => item.pair === "THB/KHR"
-      );
+  if (attempt.type === "reader") {
+    headers["X-Return-Format"] = "markdown";
+  }
 
-      return {
-        name: "KB PRASAC Bank",
-        source: "KB PRASAC Bank",
-        sourceUrl: url,
-        status: "live",
-        updatedAt: extractBankUpdatedDate(html),
-        rates,
+  const content = await fetchText(
+    attempt.requestUrl,
+    headers,
+    BANK_TIMEOUT
+  );
 
-        usdKhr: usdKhr
-          ? {
-              buy: usdKhr.buy,
-              sell: usdKhr.sell
-            }
-          : null,
+  if (!content || content.length < 50) {
+    throw new Error("Empty or incomplete bank response");
+  }
 
-        thbKhr: thbKhr
-          ? {
-              buy: thbKhr.buy,
-              sell: thbKhr.sell
-            }
-          : null,
+  const rates = extractBankRows(content);
 
-        note:
-          "Bank buy and sell rates. Rates may change; confirm with the bank before making a transaction."
-      };
-
-    } catch (error) {
-      errors.push(
-        `${url}: ${statusError(error)}`
-      );
-    }
+  if (!rates.length) {
+    throw new Error(
+      "Page loaded, but no valid bank exchange table was found"
+    );
   }
 
   return {
-    name: "KB PRASAC Bank",
-    source: "KB PRASAC Bank",
-    sourceUrl: SOURCES.bank[0],
-    status: "unavailable",
-    updatedAt: null,
-    rates: [],
-    usdKhr: null,
-    thbKhr: null,
-    error: errors.join(" | ")
+    content,
+    rates,
+    attempt
   };
+}
+
+async function getBankExchange() {
+  const attempts = makeBankAttempts();
+
+  const errors = [];
+
+  // All official pages and reader fallbacks are tried concurrently.
+  const jobs = attempts.map(async attempt => {
+    try {
+      return await fetchBankAttempt(attempt);
+    } catch (error) {
+      errors.push(
+        `${attempt.type} ${attempt.officialUrl}: ${statusError(error)}`
+      );
+
+      throw error;
+    }
+  });
+
+  try {
+    // First successful source wins.
+    const result = await Promise.any(jobs);
+
+    const rates = result.rates;
+
+    const usdKhr = rates.find(
+      item => item.pair === "USD/KHR"
+    );
+
+    const thbKhr = rates.find(
+      item => item.pair === "THB/KHR"
+    );
+
+    return {
+      name: "KB PRASAC Bank",
+      source: "KB PRASAC Bank",
+      sourceUrl: result.attempt.officialUrl,
+      status: "live",
+      updatedAt: extractBankUpdatedDate(
+        result.content
+      ),
+      rates,
+
+      usdKhr: usdKhr
+        ? {
+            buy: usdKhr.buy,
+            sell: usdKhr.sell
+          }
+        : null,
+
+      thbKhr: thbKhr
+        ? {
+            buy: thbKhr.buy,
+            sell: thbKhr.sell
+          }
+        : null,
+
+      note:
+        "Bank buy and sell rates. Rates may change; confirm with the bank before making a transaction.",
+
+      retrievalMethod:
+        result.attempt.type
+    };
+
+  } catch {
+    return {
+      name: "KB PRASAC Bank",
+      source: "KB PRASAC Bank",
+      sourceUrl: SOURCES.bank[0],
+      status: "unavailable",
+      updatedAt: null,
+      rates: [],
+      usdKhr: null,
+      thbKhr: null,
+      error: errors.length
+        ? errors.join(" | ")
+        : "All KB PRASAC sources failed"
+    };
+  }
 }
 
 /* =====================================================
