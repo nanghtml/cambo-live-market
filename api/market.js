@@ -1,13 +1,30 @@
 
+/* =========================================
+   CAMBO LIVE MARKET
+   Vercel Backend API
+   Version: 2.0.0
+========================================= */
+
 const SOURCES = {
-  exchange: "https://open.er-api.com/v6/latest/USD",
-  gold: "https://api.goldprice.dev/v1/prices?symbol=XAU-USD-SPOT",
-  fuel: "https://data.mef.gov.kh/api/v1/public-datasets/pd_681d89b4dbc953000126f5e7/json?page=1&page_size=100",
-  eia: "https://api.eia.gov/v2/petroleum/pri/spt/data/"
+  exchange:
+    "https://open.er-api.com/v6/latest/USD",
+
+  gold:
+    "https://api.goldprice.dev/v1/prices?symbol=XAU-USD-SPOT",
+
+  fuel:
+    "https://data.mef.gov.kh/api/v1/public-datasets/pd_681d89b4dbc953000126f5e7/json?page=1&page_size=100",
+
+  eia:
+    "https://api.eia.gov/v2/petroleum/pri/spt/data/"
 };
 
 const TIMEOUT = 12000;
 const OUNCE_TO_GRAM = 31.1034768;
+
+/* =========================================
+   1. HELPER FUNCTIONS
+========================================= */
 
 async function fetchJSON(url, headers = {}) {
   const response = await fetch(url, {
@@ -19,10 +36,13 @@ async function fetchJSON(url, headers = {}) {
   const text = await response.text();
 
   let data;
+
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(`Invalid JSON response: HTTP ${response.status}`);
+    throw new Error(
+      `Invalid JSON response: HTTP ${response.status}`
+    );
   }
 
   if (!response.ok) {
@@ -45,8 +65,13 @@ function numberOrNull(value) {
     return null;
   }
 
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
+  const number = Number(
+    String(value).replace(/,/g, "").trim()
+  );
+
+  return Number.isFinite(number)
+    ? number
+    : null;
 }
 
 function parseDate(value) {
@@ -63,26 +88,74 @@ function statusError(error) {
   return error?.message || "Unknown error";
 }
 
-// ======================================
-// 1. EXCHANGE RATES
-// ======================================
+function getFirstValue(object, keys) {
+  for (const key of keys) {
+    const value = numberOrNull(object?.[key]);
+
+    if (value !== null) {
+      return value;
+    }
+  }
+
+  return null;
+}
+
+function getToday() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function extractRecords(data) {
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  const candidates = [
+    data?.data,
+    data?.results,
+    data?.records,
+    data?.items,
+    data?.data?.data,
+    data?.data?.records
+  ];
+
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) {
+      return candidate;
+    }
+  }
+
+  return [];
+}
+
+/* =========================================
+   2. EXCHANGE RATES
+========================================= */
 
 async function getExchange() {
   try {
-    const data = await fetchJSON(SOURCES.exchange);
+    const data = await fetchJSON(
+      SOURCES.exchange
+    );
 
     if (
       data.result !== "success" ||
       !data.rates
     ) {
-      throw new Error("Invalid exchange rate response");
+      throw new Error(
+        "Invalid exchange rate response"
+      );
     }
 
     const rates = data.rates;
-    const usdKhr = numberOrNull(rates.KHR);
+
+    const usdKhr = numberOrNull(
+      rates.KHR
+    );
 
     if (!usdKhr) {
-      throw new Error("KHR exchange rate unavailable");
+      throw new Error(
+        "KHR exchange rate unavailable"
+      );
     }
 
     const currencies = [
@@ -94,31 +167,47 @@ async function getExchange() {
     ];
 
     const localRates = currencies
-      .filter(currency => numberOrNull(rates[currency]) !== null)
+      .filter(currency =>
+        numberOrNull(rates[currency]) !== null
+      )
       .map(currency => ({
         currency,
+
         rateKhr:
           currency === "KHR"
             ? 1
             : usdKhr / rates[currency],
+
         source: "ExchangeRate-API"
       }));
 
     const international = currencies
-      .filter(currency => numberOrNull(rates[currency]) !== null)
+      .filter(currency =>
+        numberOrNull(rates[currency]) !== null
+      )
       .map(currency => ({
         currency,
-        rateUsd: 1 / rates[currency],
+
+        rateUsd:
+          1 / rates[currency],
+
         source: "ExchangeRate-API"
       }));
 
     return {
       usdKhr,
+
       source: "ExchangeRate-API",
-      asOf: data.time_last_update_utc || null,
+
+      asOf:
+        data.time_last_update_utc || null,
+
       status: "live",
+
       rates: localRates,
+
       international,
+
       converterRates: {
         USD: 1,
         KHR: usdKhr,
@@ -127,11 +216,13 @@ async function getExchange() {
         CNY: numberOrNull(rates.CNY),
         JPY: numberOrNull(rates.JPY)
       },
+
       localOfficial: {
         value: null,
         source: "National Bank of Cambodia",
         status: "not_connected",
-        note: "Official NBC exchange rate feed is not connected yet."
+        note:
+          "Official NBC exchange rate feed is not connected yet."
       }
     };
 
@@ -143,6 +234,7 @@ async function getExchange() {
       status: "unavailable",
       rates: [],
       international: [],
+
       converterRates: {
         USD: 1,
         KHR: null,
@@ -151,20 +243,23 @@ async function getExchange() {
         CNY: null,
         JPY: null
       },
+
       localOfficial: {
         value: null,
         source: "National Bank of Cambodia",
         status: "not_connected",
-        note: "Official NBC exchange rate feed is not connected yet."
+        note:
+          "Official NBC exchange rate feed is not connected yet."
       },
+
       error: statusError(error)
     };
   }
 }
 
-// ======================================
-// 2. GOLD PRICE
-// ======================================
+/* =========================================
+   3. INTERNATIONAL GOLD PRICE
+========================================= */
 
 async function getGold() {
   try {
@@ -187,25 +282,43 @@ async function getGold() {
       : null;
 
     if (!item) {
-      throw new Error("Gold XAU price not found");
+      throw new Error(
+        "Gold XAU price not found"
+      );
     }
 
-    const spotUsd = numberOrNull(item.price);
+    const spotUsd = numberOrNull(
+      item.price
+    );
 
     if (!spotUsd || item.is_stale === true) {
-      throw new Error("Gold price unavailable or stale");
+      throw new Error(
+        "Gold price unavailable or stale"
+      );
     }
 
     return {
       spotUsd,
-      gramUsd: spotUsd / OUNCE_TO_GRAM,
+
+      gramUsd:
+        spotUsd / OUNCE_TO_GRAM,
+
       source: "GoldPrice.dev",
-      asOf: item.computed_at || null,
-      delayedMinutes: data.delayed_minutes ?? 15,
+
+      asOf:
+        item.computed_at || null,
+
+      delayedMinutes:
+        data.delayed_minutes ?? 15,
+
       status: "live",
+
       local: [],
+
       localStatus: "not_connected",
-      localNote: "Cambodian gold shop prices are not connected yet."
+
+      localNote:
+        "Cambodian gold shop prices are not connected yet."
     };
 
   } catch (error) {
@@ -218,101 +331,171 @@ async function getGold() {
       status: "unavailable",
       local: [],
       localStatus: "not_connected",
-      localNote: "Cambodian gold shop prices are not connected yet.",
+
+      localNote:
+        "Cambodian gold shop prices are not connected yet.",
+
       error: statusError(error)
     };
   }
 }
 
-// ======================================
-// 3. CAMBODIA FUEL PRICES
-// ======================================
+/* =========================================
+   4. CAMBODIA FUEL PRICES
+   Ministry of Economy and Finance
+========================================= */
 
 async function getFuel() {
-  try {
-    const data = await fetchJSON(SOURCES.fuel);
+  const source =
+    "Ministry of Economy and Finance";
 
-    const records = Array.isArray(data)
-      ? data
-      : (
-          data.data ||
-          data.results ||
-          data.records ||
-          data.items ||
-          []
+  try {
+    const data = await fetchJSON(
+      SOURCES.fuel
+    );
+
+    const records = extractRecords(data);
+
+    if (records.length === 0) {
+      throw new Error(
+        "No fuel records found in MEF dataset"
+      );
+    }
+
+    const today = getToday();
+
+    // Read and validate dates and prices.
+    const validRecords = records
+      .map(record => {
+        const startDate =
+          record.Start_Date || null;
+
+        const endDate =
+          record.End_Date || null;
+
+        const gasoline = getFirstValue(
+          record,
+          [
+            "Gasoline_92_Unit_Price_Change",
+            "Gasoline_92_Unit_Price",
+            "Gasoline_92"
+          ]
         );
 
-    if (!Array.isArray(records)) {
-      throw new Error("Invalid MEF dataset format");
+        const diesel = getFirstValue(
+          record,
+          [
+            "Gasoil_50ppm_Unit_Price_Change",
+            "Gasoil_50ppm_Unit_Price",
+            "Gasoil_50ppm",
+            "Diesel"
+          ]
+        );
+
+        return {
+          record,
+          startDate,
+          endDate,
+          gasoline,
+          diesel
+        };
+      })
+      .filter(item => {
+        return (
+          item.startDate &&
+          item.endDate &&
+          (
+            item.gasoline !== null ||
+            item.diesel !== null
+          )
+        );
+      })
+      .sort((a, b) =>
+        String(b.startDate).localeCompare(
+          String(a.startDate)
+        )
+      );
+
+    if (validRecords.length === 0) {
+      throw new Error(
+        "No valid fuel prices found"
+      );
     }
 
-    const today = new Date()
-      .toISOString()
-      .slice(0, 10);
-
-    const validRecords = records
-      .map(record => ({
-        record,
-        start: parseDate(record.Start_Date),
-        end: parseDate(record.End_Date)
-      }))
-      .filter(item => item.start && item.end)
-      .sort((a, b) => b.start - a.start);
-
+    // Find the record currently in effect.
     const active = validRecords.find(item => {
-      const start = item.start.toISOString().slice(0, 10);
-      const end = item.end.toISOString().slice(0, 10);
+      const start = String(
+        item.startDate
+      ).slice(0, 10);
 
-      return start <= today && end >= today;
+      const end = String(
+        item.endDate
+      ).slice(0, 10);
+
+      return (
+        start <= today &&
+        end >= today
+      );
     });
 
-    if (!active) {
-      return {
-        gasoline: null,
-        diesel: null,
-        local: [],
-        localStatus: "stale",
-        localDate: null,
-        localEndDate: null,
-        source: "Ministry of Economy and Finance"
-      };
+    // If no current record exists,
+    // use the latest published historical record.
+    const selected =
+      active || validRecords[0];
+
+    const record = selected.record;
+
+    const gasoline = selected.gasoline;
+    const diesel = selected.diesel;
+
+    const recordSource =
+      record.Source_Link || source;
+
+    const status = active
+      ? "live"
+      : "stale";
+
+    const local = [];
+
+    if (gasoline !== null) {
+      local.push({
+        type: "Gasoline 92",
+        priceKhr: gasoline,
+        source: recordSource,
+        date: selected.startDate,
+        endDate: selected.endDate
+      });
     }
 
-    const record = active.record;
-
-    const gasoline = numberOrNull(
-      record.Gasoline_92_Unit_Price_Change
-    );
-
-    const diesel = numberOrNull(
-      record.Gasoil_50ppm_Unit_Price_Change
-    );
-
-    const source =
-      record.Source_Link ||
-      "Ministry of Economy and Finance";
+    if (diesel !== null) {
+      local.push({
+        type: "Diesel 50ppm",
+        priceKhr: diesel,
+        source: recordSource,
+        date: selected.startDate,
+        endDate: selected.endDate
+      });
+    }
 
     return {
       gasoline,
       diesel,
-      local: [
-        {
-          type: "Gasoline 92",
-          priceKhr: gasoline,
-          source,
-          date: record.Start_Date
-        },
-        {
-          type: "Diesel 50ppm",
-          priceKhr: diesel,
-          source,
-          date: record.Start_Date
-        }
-      ].filter(item => item.priceKhr !== null),
-      localStatus: "live",
-      localDate: record.Start_Date,
-      localEndDate: record.End_Date,
-      source: "Ministry of Economy and Finance"
+
+      local,
+
+      localStatus: status,
+
+      localDate:
+        selected.startDate,
+
+      localEndDate:
+        selected.endDate,
+
+      source,
+
+      note: active
+        ? "Current published fuel price."
+        : "Showing latest available historical fuel price. This is not confirmed as the current price."
     };
 
   } catch (error) {
@@ -323,40 +506,89 @@ async function getFuel() {
       localStatus: "unavailable",
       localDate: null,
       localEndDate: null,
-      source: "Ministry of Economy and Finance",
+      source,
       error: statusError(error)
     };
   }
 }
 
-// ======================================
-// 4. INTERNATIONAL OIL PRICES
-// ======================================
+/* =========================================
+   5. INTERNATIONAL OIL PRICES
+   U.S. Energy Information Administration
+========================================= */
 
 async function getEIAPrice(series) {
   const url = new URL(SOURCES.eia);
 
-  url.searchParams.set("api_key", process.env.EIA_API_KEY);
-  url.searchParams.set("frequency", "daily");
-  url.searchParams.set("data[0]", "value");
-  url.searchParams.append("facets[series][]", series);
-  url.searchParams.set("sort[0][column]", "period");
-  url.searchParams.set("sort[0][direction]", "desc");
-  url.searchParams.set("length", "1");
+  url.searchParams.set(
+    "api_key",
+    process.env.EIA_API_KEY
+  );
 
-  const data = await fetchJSON(url.toString());
+  url.searchParams.set(
+    "frequency",
+    "daily"
+  );
 
-  const item = data?.response?.data?.[0];
+  url.searchParams.set(
+    "data[0]",
+    "value"
+  );
 
-  if (!item) return null;
+  url.searchParams.append(
+    "facets[series][]",
+    series
+  );
+
+  url.searchParams.set(
+    "sort[0][column]",
+    "period"
+  );
+
+  url.searchParams.set(
+    "sort[0][direction]",
+    "desc"
+  );
+
+  url.searchParams.set(
+    "length",
+    "1"
+  );
+
+  const data = await fetchJSON(
+    url.toString()
+  );
+
+  const item =
+    data?.response?.data?.[0];
+
+  if (!item) {
+    return null;
+  }
+
+  const price = numberOrNull(
+    item.value
+  );
+
+  if (price === null) {
+    return null;
+  }
 
   return {
-    price: numberOrNull(item.value),
+    price,
     date: item.period || null
   };
 }
 
 async function getOil() {
+  const sources = {
+    international:
+      "U.S. Energy Information Administration",
+
+    local:
+      "Ministry of Economy and Finance"
+  };
+
   if (!process.env.EIA_API_KEY) {
     return {
       brentUsd: null,
@@ -365,10 +597,7 @@ async function getOil() {
       wtiDate: null,
       status: "not_configured",
       error: "EIA_API_KEY is not configured",
-      sources: {
-        international: "U.S. Energy Information Administration",
-        local: "Ministry of Economy and Finance"
-      }
+      sources
     };
   }
 
@@ -378,19 +607,32 @@ async function getOil() {
       getEIAPrice("RWTC")
     ]);
 
+    const brentPrice =
+      brent?.price ?? null;
+
+    const wtiPrice =
+      wti?.price ?? null;
+
+    // Do not mark oil live when both prices are missing.
+    const hasPrice =
+      Number.isFinite(brentPrice) ||
+      Number.isFinite(wtiPrice);
+
     return {
-      brentUsd: brent?.price ?? null,
-      wtiUsd: wti?.price ?? null,
-      brentDate: brent?.date ?? null,
-      wtiDate: wti?.date ?? null,
-      status:
-        brent?.price !== null || wti?.price !== null
-          ? "live"
-          : "unavailable",
-      sources: {
-        international: "U.S. Energy Information Administration",
-        local: "Ministry of Economy and Finance"
-      }
+      brentUsd: brentPrice,
+      wtiUsd: wtiPrice,
+
+      brentDate:
+        brent?.date ?? null,
+
+      wtiDate:
+        wti?.date ?? null,
+
+      status: hasPrice
+        ? "live"
+        : "unavailable",
+
+      sources
     };
 
   } catch (error) {
@@ -401,19 +643,18 @@ async function getOil() {
       wtiDate: null,
       status: "unavailable",
       error: statusError(error),
-      sources: {
-        international: "U.S. Energy Information Administration",
-        local: "Ministry of Economy and Finance"
-      }
+      sources
     };
   }
 }
 
-// ======================================
-// 5. API HANDLER
-// ======================================
+/* =========================================
+   6. VERCEL API HANDLER
+========================================= */
 
 export default async function handler(req, res) {
+
+  // CORS
   res.setHeader(
     "Content-Type",
     "application/json; charset=utf-8"
@@ -434,15 +675,18 @@ export default async function handler(req, res) {
     "Content-Type"
   );
 
+  // Cache
   res.setHeader(
     "Cache-Control",
     "public, s-maxage=300, stale-while-revalidate=600"
   );
 
+  // Preflight
   if (req.method === "OPTIONS") {
     return res.status(204).end();
   }
 
+  // GET only
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
 
@@ -453,6 +697,8 @@ export default async function handler(req, res) {
   }
 
   try {
+
+    // Fetch all market data simultaneously.
     const [
       exchange,
       gold,
@@ -465,10 +711,13 @@ export default async function handler(req, res) {
       getOil()
     ]);
 
-    const updatedAt = new Date().toISOString();
+    const updatedAt =
+      new Date().toISOString();
 
+    // Final API response
     const response = {
       success: true,
+
       updatedAt,
 
       exchange,
@@ -477,31 +726,64 @@ export default async function handler(req, res) {
 
       oil: {
         ...oil,
-        localGasolineKhr: fuel.gasoline,
-        localDieselKhr: fuel.diesel,
-        local: fuel.local,
-        localStatus: fuel.localStatus,
-        localDate: fuel.localDate,
-        localEndDate: fuel.localEndDate,
-        fuelSource: fuel.source,
-        fuelError: fuel.error || null
+
+        // Cambodia fuel prices
+        localGasolineKhr:
+          fuel.gasoline,
+
+        localDieselKhr:
+          fuel.diesel,
+
+        local:
+          fuel.local,
+
+        localStatus:
+          fuel.localStatus,
+
+        localDate:
+          fuel.localDate,
+
+        localEndDate:
+          fuel.localEndDate,
+
+        fuelSource:
+          fuel.source,
+
+        fuelError:
+          fuel.error || null,
+
+        fuelNote:
+          fuel.note || null
       },
 
       sourceStatus: {
-        exchange: exchange.status,
-        gold: gold.status,
-        fuel: fuel.localStatus,
-        oil: oil.status
+        exchange:
+          exchange.status,
+
+        gold:
+          gold.status,
+
+        fuel:
+          fuel.localStatus,
+
+        oil:
+          oil.status
       }
     };
 
-    return res.status(200).json(response);
+    return res.status(200).json(
+      response
+    );
 
   } catch (error) {
+
     return res.status(500).json({
       success: false,
+
       error: statusError(error),
-      updatedAt: new Date().toISOString()
+
+      updatedAt:
+        new Date().toISOString()
     });
   }
 }
