@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -18,28 +18,118 @@
     <div class="logo">CAMBO LIVE</div>
 
     <nav class="nav">
-      <button class="nav-btn active" data-page="dashboard">ទំព័រដើម</button>
-      <button class="nav-btn" data-page="exchange">ប្ដូរប្រាក់</button>
-      <button class="nav-btn" data-page="gold">មាស</button>
-      <button class="nav-btn" data-page="oil">ប្រេង</button>
+      <button type="button" class="nav-btn active" data-page="dashboard">ទំព័រដើម</button>
+      <button type="button" class="nav-btn" data-page="exchange">ប្ដូរប្រាក់</button>
+      <button type="button" class="nav-btn" data-page="gold">មាស</button>
+      <button type="button" class="nav-btn" data-page="oil">ប្រេង</button>
     </nav>
 
     <div class="tools">
-      <select id="langSelect">
+      <select id="langSelect" aria-label="Language">
         <option value="km">ខ្មែរ</option>
         <option value="en">EN</option>
       </select>
-      <button id="refreshBtn" class="refresh-btn" title="Refresh">↻</button>
+      <button type="button" id="refreshBtn" class="refresh-btn" title="Refresh">↻</button>
     </div>
   </header>
 
-  <main id="app" class="wrap"></main>
+  <main id="app" class="wrap">
+    <div class="title-bar">
+      <h1 id="h1Title">ទីផ្សារថ្ងៃនេះ</h1>
+      <p id="h1Sub">ប្ដូរប្រាក់ និងមើលតម្លៃសំខាន់ៗ</p>
+    </div>
+
+    <!-- CONVERTER BOX -->
+    <div class="panel">
+      <div class="conv-grid">
+        <div class="field">
+          <label for="cAmt" id="lblAmt">ចំនួនលុយ</label>
+          <input id="cAmt" type="number" min="0" step="any" value="100">
+        </div>
+        <div class="field">
+          <label for="cFrom" id="lblFrom">ពី</label>
+          <select id="cFrom">
+            <option value="USD">USD - ដុល្លារ (អាមេរិក)</option>
+            <option value="KHR">KHR - រៀល (កម្ពុជា)</option>
+          </select>
+        </div>
+        <button type="button" id="cSwap" class="swap">⇄</button>
+        <div class="field">
+          <label for="cTo" id="lblTo">ទៅ</label>
+          <select id="cTo">
+            <option value="KHR">KHR - រៀល (កម្ពុជា)</option>
+            <option value="USD">USD - ដុល្លារ (អាមេរិក)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="quick-list">
+        <button type="button" class="q-btn" data-n="1">1</button>
+        <button type="button" class="q-btn" data-n="10">10</button>
+        <button type="button" class="q-btn" data-n="50">50</button>
+        <button type="button" class="q-btn" data-n="100">100</button>
+        <button type="button" class="q-btn" data-n="500">500</button>
+        <button type="button" class="q-btn" data-n="1000">1,000</button>
+        <button type="button" class="q-btn" data-n="10000">10,000</button>
+      </div>
+
+      <div class="conv-out" id="cOutBox">
+        <span class="flag" id="cFlag"></span>
+        <div>
+          <div class="conv-rate" id="cRate">កំពុងទាញយកអត្រា...</div>
+          <div class="conv-big" id="cRes">--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN CARDS -->
+    <div class="grid-2" id="dashCards">
+      <div class="stat">
+        <div class="stat-top">
+          <div class="stat-label"><span class="flag" data-f="USD"></span><span>USD / KHR</span></div>
+          <span class="pill pill-warn" id="stEx">យោង</span>
+        </div>
+        <div class="stat-val" id="vUsdKhr">--</div>
+        <div class="stat-sub" id="srcEx">--</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-top">
+          <div class="stat-label"><span>GOLD / OZ</span></div>
+          <span class="pill pill-warn" id="stGd">យោង</span>
+        </div>
+        <div class="stat-val" id="vGold">--</div>
+        <div class="stat-sub" id="srcGd">--</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-top">
+          <div class="stat-label"><span>BRENT CRUDE</span></div>
+          <span class="pill pill-warn" id="stOil">យោង</span>
+        </div>
+        <div class="stat-val" id="vBrent">--</div>
+        <div class="stat-sub" id="srcOil">--</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-top">
+          <div class="stat-label"><span class="flag" data-f="KHR"></span><span>សាំងក្នុងស្រុក</span></div>
+          <span class="pill pill-warn" id="stFuel">យោង</span>
+        </div>
+        <div class="stat-val" id="vFuel">--</div>
+        <div class="stat-sub" id="srcFuel">--</div>
+      </div>
+    </div>
+
+    <!-- DYNAMIC EXTRA SECTION FOR EXCHANGE / GOLD / OIL -->
+    <div id="extraSection"></div>
+  </main>
 
   <footer class="footer">
     <span>© 2026 CAMBO LIVE MARKET</span>
     <span id="updatedText">កំពុងទាញយកទិន្នន័យ...</span>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
