@@ -2,7 +2,7 @@
 /* =========================================
    CAMBO LIVE MARKET
    Complete Backend API
-   Version: 2.1.0
+   Version: 2.2.0
 ========================================= */
 
 const SOURCES = {
@@ -21,6 +21,25 @@ const SOURCES = {
 
 const TIMEOUT = 15000;
 const OUNCE_TO_GRAM = 31.1034768;
+
+// Cambodian gold units
+const GOLD_UNITS = {
+  gram: 1,
+  hun: 0.375,
+  chi: 3.75,
+  damlung: 37.5
+};
+
+// Gold purity
+const GOLD_KARATS = [
+  { name: "24K", khmer: "ទឹក ១០", karat: 24, purity: 0.9999 },
+  { name: "23K", khmer: "ទឹក ៩,៦៥", karat: 23, purity: 0.965 },
+  { name: "22K", khmer: "ទឹក ៩,១៦", karat: 22, purity: 0.916 },
+  { name: "21K", khmer: "ទឹក ៨,៧៥", karat: 21, purity: 0.875 },
+  { name: "18K", khmer: "ទឹក ៧,៥", karat: 18, purity: 0.75 },
+  { name: "14K", khmer: "ទឹក ៥,៨៥", karat: 14, purity: 0.585 },
+  { name: "10K", khmer: "ទឹក ៤,១៧", karat: 10, purity: 0.417 }
+];
 
 /* =========================================
    1. HELPER FUNCTIONS
@@ -87,6 +106,14 @@ function getTodayCambodia() {
   }).format(new Date());
 }
 
+function roundPrice(value, decimals = 2) {
+  if (!Number.isFinite(value)) return null;
+
+  const factor = 10 ** decimals;
+
+  return Math.round(value * factor) / factor;
+}
+
 /* =========================================
    2. EXCHANGE RATES
 ========================================= */
@@ -107,7 +134,6 @@ async function getExchange() {
     }
 
     const rates = data.rates;
-
     const usdKhr = numberOrNull(rates.KHR);
 
     if (!usdKhr) {
@@ -130,10 +156,12 @@ async function getExchange() {
       )
       .map(currency => ({
         currency,
+
         rateKhr:
           currency === "KHR"
             ? 1
             : usdKhr / rates[currency],
+
         source: "ExchangeRate-API"
       }));
 
@@ -149,11 +177,16 @@ async function getExchange() {
 
     return {
       usdKhr,
+
       source: "ExchangeRate-API",
+
       asOf:
         data.time_last_update_utc || null,
+
       status: "live",
+
       rates: localRates,
+
       international,
 
       converterRates: {
@@ -204,10 +237,75 @@ async function getExchange() {
 }
 
 /* =========================================
-   3. INTERNATIONAL GOLD
+   3. CAMBODIA GOLD REFERENCE CALCULATOR
 ========================================= */
 
-async function getGold() {
+function calculateLocalGold(spotUsd, usdKhr) {
+  if (
+    !Number.isFinite(spotUsd) ||
+    !Number.isFinite(usdKhr) ||
+    spotUsd <= 0 ||
+    usdKhr <= 0
+  ) {
+    return [];
+  }
+
+  // International gold spot per gram
+  const pureGoldUsdPerGram =
+    spotUsd / OUNCE_TO_GRAM;
+
+  const pureGoldKhrPerGram =
+    pureGoldUsdPerGram * usdKhr;
+
+  return GOLD_KARATS.map(item => {
+    const usdPerGram =
+      pureGoldUsdPerGram * item.purity;
+
+    const khrPerGram =
+      pureGoldKhrPerGram * item.purity;
+
+    return {
+      name: item.name,
+      khmer: item.khmer,
+      karat: item.karat,
+      purity: item.purity,
+
+      // Price per gram
+      usdPerGram:
+        roundPrice(usdPerGram, 4),
+
+      khrPerGram:
+        roundPrice(khrPerGram, 2),
+
+      // Cambodian gold units
+      usdPerHun:
+        roundPrice(usdPerGram * GOLD_UNITS.hun, 2),
+
+      khrPerHun:
+        roundPrice(khrPerGram * GOLD_UNITS.hun, 0),
+
+      usdPerChi:
+        roundPrice(usdPerGram * GOLD_UNITS.chi, 2),
+
+      khrPerChi:
+        roundPrice(khrPerGram * GOLD_UNITS.chi, 0),
+
+      usdPerDamlung:
+        roundPrice(usdPerGram * GOLD_UNITS.damlung, 2),
+
+      khrPerDamlung:
+        roundPrice(khrPerGram * GOLD_UNITS.damlung, 0),
+
+      source: "Calculated from XAU/USD and USD/KHR"
+    };
+  });
+}
+
+/* =========================================
+   4. INTERNATIONAL + LOCAL GOLD
+========================================= */
+
+async function getGold(usdKhr) {
   try {
     const headers = {};
 
@@ -239,6 +337,7 @@ async function getGold() {
 
     if (
       spotUsd === null ||
+      spotUsd <= 0 ||
       item.is_stale === true
     ) {
       throw new Error(
@@ -246,11 +345,27 @@ async function getGold() {
       );
     }
 
+    const gramUsd =
+      spotUsd / OUNCE_TO_GRAM;
+
+    // Calculate Cambodian reference prices
+    const local = calculateLocalGold(
+      spotUsd,
+      usdKhr
+    );
+
+    const hasLocalReference =
+      local.length > 0;
+
     return {
       spotUsd,
 
-      gramUsd:
-        spotUsd / OUNCE_TO_GRAM,
+      gramUsd,
+
+      gramKhr:
+        usdKhr
+          ? roundPrice(gramUsd * usdKhr, 2)
+          : null,
 
       source: "GoldPrice.dev",
 
@@ -262,47 +377,74 @@ async function getGold() {
 
       status: "live",
 
-      local: [],
+      // Cambodia gold reference prices
+      local,
 
-      localStatus: "not_connected",
+      localStatus:
+        hasLocalReference
+          ? "derived"
+          : "unavailable",
+
+      localSource:
+        "Calculated from international gold spot price",
+
+      localCurrency:
+        "USD / KHR",
+
+      localUnits: {
+        gram: "1 gram",
+        hun: "1 hun = 0.375 gram",
+        chi: "1 chi = 3.75 grams",
+        damlung: "1 damlung = 37.5 grams"
+      },
 
       localNote:
-        "Cambodian gold shop prices are not connected yet."
+        "Calculated reference prices only. Not actual Cambodian gold shop buy or sell prices.",
+
+      shopPrices: {
+        buy: null,
+        sell: null,
+        status: "not_connected",
+        note:
+          "Verified Cambodian gold shop buy/sell prices are not connected."
+      }
     };
 
   } catch (error) {
     return {
       spotUsd: null,
       gramUsd: null,
+      gramKhr: null,
       source: "GoldPrice.dev",
       asOf: null,
       delayedMinutes: 15,
       status: "unavailable",
       local: [],
-      localStatus: "not_connected",
+      localStatus: "unavailable",
       localNote:
-        "Cambodian gold shop prices are not connected yet.",
+        "Cambodia gold reference is unavailable.",
+      shopPrices: {
+        buy: null,
+        sell: null,
+        status: "not_connected"
+      },
       error: statusError(error)
     };
   }
 }
 
 /* =========================================
-   4. CAMBODIA FUEL PRICES
+   5. CAMBODIA FUEL PRICES
    MEF DATASET
 ========================================= */
 
 async function getFuel() {
-  const source =
-    "Ministry of Commerce";
+  const source = "Ministry of Commerce";
 
   try {
     const data = await fetchJSON(
       SOURCES.fuel
     );
-
-    // Actual MEF response structure:
-    // { items: [...], total_items: 113 }
 
     const records = Array.isArray(data.items)
       ? data.items
@@ -352,14 +494,11 @@ async function getFuel() {
       );
     }
 
-    // Find price effective today in Cambodia.
     const active = validRecords.find(item =>
       item.startDate <= today &&
       item.endDate >= today
     );
 
-    // If no active price exists,
-    // use the newest published record.
     const selected =
       active || validRecords[0];
 
@@ -390,7 +529,6 @@ async function getFuel() {
     return {
       gasoline: selected.gasoline,
       diesel: selected.diesel,
-
       local,
 
       localStatus:
@@ -427,7 +565,7 @@ async function getFuel() {
 }
 
 /* =========================================
-   5. INTERNATIONAL OIL
+   6. INTERNATIONAL OIL
    EIA API
 ========================================= */
 
@@ -476,17 +614,13 @@ async function getEIAPrice(series) {
   const item =
     data?.response?.data?.[0];
 
-  if (!item) {
-    return null;
-  }
+  if (!item) return null;
 
   const price = numberOrNull(
     item.value
   );
 
-  if (price === null) {
-    return null;
-  }
+  if (price === null) return null;
 
   return {
     price,
@@ -563,11 +697,10 @@ async function getOil() {
 }
 
 /* =========================================
-   6. API HANDLER
+   7. API HANDLER
 ========================================= */
 
 export default async function handler(req, res) {
-
   res.setHeader(
     "Content-Type",
     "application/json; charset=utf-8"
@@ -607,14 +740,16 @@ export default async function handler(req, res) {
   }
 
   try {
+    // Exchange first because local gold
+    // reference requires the USD/KHR rate.
+    const exchange = await getExchange();
+
     const [
-      exchange,
       gold,
       fuel,
       oil
     ] = await Promise.all([
-      getExchange(),
-      getGold(),
+      getGold(exchange.usdKhr),
       getFuel(),
       getOil()
     ]);
@@ -622,7 +757,7 @@ export default async function handler(req, res) {
     const response = {
       success: true,
 
-      version: "2.1.0",
+      version: "2.2.0",
 
       updatedAt:
         new Date().toISOString(),
@@ -671,6 +806,9 @@ export default async function handler(req, res) {
 
         gold:
           gold.status,
+
+        localGold:
+          gold.localStatus,
 
         fuel:
           fuel.localStatus,
