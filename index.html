@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0b0f19">
-  <meta name="description" content="CAMBO LIVE MARKET - Cambodia and Global Exchange Rates, Gold and Oil Prices">
+  <meta name="theme-color" content="#090d16">
+  <meta name="description" content="CAMBO LIVE MARKET - អត្រាប្ដូរប្រាក់ តម្លៃមាស និងប្រេងនៅកម្ពុជា និងអន្តរជាតិ">
   <title>CAMBO LIVE MARKET</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Kantumruy+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
@@ -18,34 +18,34 @@
   <div class="app">
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-    <!-- SIDEBAR -->
+    <!-- DESKTOP SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
-            <polyline points="16 7 22 7 22 13"></polyline>
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17l6-6 4 4 8-8"/>
+            <path d="M17 7h4v4"/>
           </svg>
         </div>
-        <div>
+        <div class="brand-text">
           <h2>CAMBO</h2>
           <span>LIVE MARKET</span>
         </div>
       </div>
 
-      <div class="nav-label">MAIN MENU</div>
+      <div class="nav-section-title">ម៉ឺនុយមេ / MENU</div>
 
       <nav class="navigation">
         <button class="nav-item active" data-page="dashboard">
           <span class="nav-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
           </span>
           <span data-i18n="dashboard">ផ្ទាំងគ្រប់គ្រង</span>
         </button>
 
         <button class="nav-item" data-page="exchange">
           <span class="nav-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
           </span>
           <span data-i18n="exchange">អត្រាប្ដូរប្រាក់</span>
         </button>
@@ -68,52 +68,48 @@
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           </span>
-          <span data-i18n="charts">ក្រាបទីផ្សារ</span>
-        </button>
-
-        <button class="nav-item" data-page="converter">
-          <span class="nav-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          </span>
-          <span data-i18n="converter">កម្មវិធីប្ដូរប្រាក់</span>
+          <span data-i18n="charts">សង្ខេបទីផ្សារ</span>
         </button>
       </nav>
 
-      <div class="sidebar-bottom">
-        <div class="market-status">
-          <span class="status-dot"></span>
-          <span data-i18n="marketStatus">ប្រព័ន្ធតាមដានទីផ្សារ</span>
+      <div class="sidebar-footer">
+        <div class="server-pill">
+          <span class="pulse-dot"></span>
+          <span data-i18n="marketStatus">ប្រព័ន្ធដំណើរការធម្មតា</span>
         </div>
-        <p>CAMBO LIVE MARKET v2.2</p>
+        <p>CAMBO LIVE MARKET v3.0</p>
       </div>
     </aside>
 
-    <!-- MAIN CONTENT -->
+    <!-- MAIN WORKSPACE -->
     <main class="main-content">
 
+      <!-- TOP HEADER -->
       <header class="topbar">
         <div class="topbar-left">
           <button class="menu-btn" id="menuBtn" aria-label="Menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+              <line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>
             </svg>
           </button>
           <div>
             <h1 id="pageTitle">ផ្ទាំងគ្រប់គ្រង</h1>
-            <p id="currentDate">Market Overview</p>
+            <p id="currentDate">កំពុងផ្ទុកកាលបរិច្ឆេទ...</p>
           </div>
         </div>
 
         <div class="topbar-actions">
-          <div class="live-indicator">
-            <span class="status-dot"></span>
-            <span>LIVE FEED</span>
+          <div class="live-badge">
+            <span class="pulse-dot"></span>
+            <span>LIVE</span>
           </div>
 
-          <select id="languageSelect" aria-label="Language">
-            <option value="km">ភាសាខ្មែរ</option>
-            <option value="en">ENGLISH</option>
-          </select>
+          <div class="lang-switch">
+            <select id="languageSelect" aria-label="Language">
+              <option value="km">ខ្មែរ</option>
+              <option value="en">EN</option>
+            </select>
+          </div>
 
           <button class="icon-btn" id="refreshBtn" aria-label="Refresh">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -124,16 +120,36 @@
         </div>
       </header>
 
-      <section class="page-content" id="pageContent">
-        <!-- Content rendered by app.js -->
-      </section>
+      <!-- DYNAMIC PAGE VIEW -->
+      <section class="page-content" id="pageContent"></section>
 
+      <!-- FOOTER -->
       <footer class="footer">
-        <p>© 2026 CAMBO LIVE MARKET. All rights reserved.</p>
-        <p>Market data may be delayed. Always verify the source and update time.</p>
+        <p>© 2026 CAMBO LIVE MARKET. រក្សាសិទ្ធិគ្រប់យ៉ាង។</p>
+        <p>ទិន្នន័យទីផ្សារសម្រាប់ជាឯកសារយោងប៉ុណ្ណោះ។</p>
       </footer>
 
     </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="mobile-bottom-nav">
+      <button class="bottom-nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+        <span data-i18n="dashboard">ទំព័រដើម</span>
+      </button>
+      <button class="bottom-nav-item" data-page="exchange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span data-i18n="exchange">ប្ដូរប្រាក់</span>
+      </button>
+      <button class="bottom-nav-item" data-page="gold">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>
+        <span data-i18n="gold">តម្លៃមាស</span>
+      </button>
+      <button class="bottom-nav-item" data-page="oil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span data-i18n="oil">តម្លៃប្រេង</span>
+      </button>
+    </nav>
   </div>
 
   <script src="app.js"></script>
