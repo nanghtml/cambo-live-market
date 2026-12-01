@@ -1,69 +1,166 @@
+
 <!DOCTYPE html>
 <html lang="km">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0b0f17">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f8fa">
+  <meta name="description" content="CAMBO LIVE MARKET - Cambodia and Global Live Market Prices">
   <title>CAMBO LIVE MARKET</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
+
 <body>
 
+  <!-- HEADER -->
   <header class="header">
-    <div class="logo">CAMBO LIVE</div>
+    <div class="header-inner">
 
-    <nav class="nav">
-      <button type="button" class="nav-btn active" data-page="dashboard">ទំព័រដើម</button>
-      <button type="button" class="nav-btn" data-page="exchange">ប្ដូរប្រាក់</button>
-      <button type="button" class="nav-btn" data-page="gold">មាស</button>
-      <button type="button" class="nav-btn" data-page="oil">ប្រេង</button>
-    </nav>
+      <a href="#" class="brand" aria-label="CAMBO LIVE MARKET Home">
+        <span class="brand-icon">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="15" fill="#D6A84B"/>
+            <path d="M12 29L20 21L26 27L37 15" stroke="#17202D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M29 15H37V23" stroke="#17202D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
 
-    <div class="tools">
-      <select id="langSelect" aria-label="Language">
-        <option value="km">ខ្មែរ</option>
-        <option value="en">EN</option>
-      </select>
-      <button type="button" id="refreshBtn" class="refresh-btn" title="Refresh">↻</button>
+        <span class="brand-text">
+          <strong>CAMBO LIVE</strong>
+          <small>MARKET INTELLIGENCE</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Main navigation">
+        <button type="button" class="nav-btn active" data-page="dashboard">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>
+          <span>ទំព័រដើម</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-page="exchange">
+          <svg viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>
+          <span>ប្ដូរប្រាក់</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-page="gold">
+          <svg viewBox="0 0 24 24"><path d="m12 3 8 5-3 12H7L4 8l8-5Z"/><path d="m4 8 8 5 8-5M12 13v7"/></svg>
+          <span>មាស</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-page="oil">
+          <svg viewBox="0 0 24 24"><path d="M12 3s7 7.2 7 12a7 7 0 1 1-14 0c0-4.8 7-12 7-12Z"/><path d="M9 16a3 3 0 0 0 3 3"/></svg>
+          <span>ប្រេង</span>
+        </button>
+      </nav>
+
+      <div class="tools">
+
+        <select id="langSelect" aria-label="Select language">
+          <option value="km">ខ្មែរ</option>
+          <option value="en">EN</option>
+        </select>
+
+        <button type="button" id="themeToggle" class="icon-btn" aria-label="Toggle theme" title="Light / Dark Mode">
+          <svg class="theme-sun" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+          </svg>
+          <svg class="theme-moon" viewBox="0 0 24 24">
+            <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/>
+          </svg>
+        </button>
+
+        <button type="button" id="refreshBtn" class="icon-btn refresh-btn" aria-label="Refresh data" title="Refresh">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 7v5h-5"/>
+            <path d="M4.5 17a8 8 0 0 0 13.8-2M4 17v-5h5"/>
+            <path d="M5.7 9A8 8 0 0 1 19.5 7"/>
+          </svg>
+        </button>
+
+      </div>
     </div>
   </header>
 
+  <!-- MAIN -->
   <main id="app" class="wrap">
-    <div class="title-bar">
-      <h1 id="h1Title">ទីផ្សារថ្ងៃនេះ</h1>
-      <p id="h1Sub">ប្ដូរប្រាក់ និងមើលតម្លៃសំខាន់ៗ</p>
-    </div>
 
-    <!-- CONVERTER BOX -->
-    <div class="panel">
+    <section class="welcome-section">
+      <div class="welcome-content">
+        <div class="eyebrow">
+          <span class="live-dot"></span>
+          <span>CAMBODIA MARKET OVERVIEW</span>
+        </div>
+
+        <div class="title-bar">
+          <h1 id="h1Title">ទីផ្សារថ្ងៃនេះ</h1>
+          <p id="h1Sub">ប្ដូរប្រាក់ និងមើលតម្លៃសំខាន់ៗ</p>
+        </div>
+      </div>
+
+      <div class="market-badge">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3 2"/>
+        </svg>
+        <span>LIVE MARKET</span>
+      </div>
+    </section>
+
+    <!-- CURRENCY CONVERTER -->
+    <section class="panel converter-panel">
+
+      <div class="section-heading">
+        <div class="heading-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/>
+          </svg>
+        </div>
+
+        <div>
+          <h2>Currency Converter</h2>
+          <p>គណនាអត្រាប្ដូរប្រាក់ភ្លាមៗ</p>
+        </div>
+      </div>
+
       <div class="conv-grid">
+
         <div class="field">
           <label for="cAmt" id="lblAmt">ចំនួនលុយ</label>
           <input id="cAmt" type="number" min="0" step="any" value="100">
         </div>
+
         <div class="field">
           <label for="cFrom" id="lblFrom">ពី</label>
           <select id="cFrom">
-            <option value="USD">USD - ដុល្លារ (អាមេរិក)</option>
-            <option value="KHR">KHR - រៀល (កម្ពុជា)</option>
+            <option value="USD">USD - US Dollar</option>
+            <option value="KHR">KHR - Cambodian Riel</option>
           </select>
         </div>
-        <button type="button" id="cSwap" class="swap">⇄</button>
+
+        <button type="button" id="cSwap" class="swap" aria-label="Swap currencies">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/>
+          </svg>
+        </button>
+
         <div class="field">
           <label for="cTo" id="lblTo">ទៅ</label>
           <select id="cTo">
-            <option value="KHR">KHR - រៀល (កម្ពុជា)</option>
-            <option value="USD">USD - ដុល្លារ (អាមេរិក)</option>
+            <option value="KHR">KHR - Cambodian Riel</option>
+            <option value="USD">USD - US Dollar</option>
           </select>
         </div>
+
       </div>
 
       <div class="quick-list">
+        <span class="quick-label">QUICK AMOUNT</span>
         <button type="button" class="q-btn" data-n="1">1</button>
         <button type="button" class="q-btn" data-n="10">10</button>
         <button type="button" class="q-btn" data-n="50">50</button>
@@ -74,62 +171,168 @@
       </div>
 
       <div class="conv-out" id="cOutBox">
+        <div class="result-symbol">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 16 9 11l4 4 7-8"/>
+            <path d="M14 7h6v6"/>
+          </svg>
+        </div>
+
         <span class="flag" id="cFlag"></span>
-        <div>
-          <div class="conv-rate" id="cRate">កំពុងទាញយកអត្រា...</div>
+
+        <div class="result-content">
+          <div class="result-caption" id="cRate">កំពុងទាញយកអត្រា...</div>
           <div class="conv-big" id="cRes">--</div>
         </div>
       </div>
-    </div>
 
-    <!-- MAIN CARDS -->
-    <div class="grid-2" id="dashCards">
-      <div class="stat">
-        <div class="stat-top">
-          <div class="stat-label"><span class="flag" data-f="USD"></span><span>USD / KHR</span></div>
-          <span class="pill pill-warn" id="stEx">យោង</span>
+    </section>
+
+    <!-- MARKET OVERVIEW -->
+    <section class="market-section">
+
+      <div class="section-heading market-heading">
+        <div>
+          <div class="eyebrow">MARKET SNAPSHOT</div>
+          <h2>ទីផ្សារសំខាន់ៗ</h2>
         </div>
-        <div class="stat-val" id="vUsdKhr">--</div>
-        <div class="stat-sub" id="srcEx">--</div>
+
+        <span class="section-tag">OVERVIEW</span>
       </div>
 
-      <div class="stat">
-        <div class="stat-top">
-          <div class="stat-label"><span>GOLD / OZ</span></div>
-          <span class="pill pill-warn" id="stGd">យោង</span>
-        </div>
-        <div class="stat-val" id="vGold">--</div>
-        <div class="stat-sub" id="srcGd">--</div>
-      </div>
+      <div class="grid-2" id="dashCards">
 
-      <div class="stat">
-        <div class="stat-top">
-          <div class="stat-label"><span>BRENT CRUDE</span></div>
-          <span class="pill pill-warn" id="stOil">យោង</span>
-        </div>
-        <div class="stat-val" id="vBrent">--</div>
-        <div class="stat-sub" id="srcOil">--</div>
-      </div>
+        <div class="stat stat-exchange">
+          <div class="stat-top">
+            <div class="stat-label">
+              <span class="stat-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/>
+                </svg>
+              </span>
+              <span>USD / KHR</span>
+            </div>
+            <span class="pill pill-warn" id="stEx">យោង</span>
+          </div>
 
-      <div class="stat">
-        <div class="stat-top">
-          <div class="stat-label"><span class="flag" data-f="KHR"></span><span>សាំងក្នុងស្រុក</span></div>
-          <span class="pill pill-warn" id="stFuel">យោង</span>
+          <div class="stat-val" id="vUsdKhr">--</div>
+          <div class="stat-sub" id="srcEx">--</div>
         </div>
-        <div class="stat-val" id="vFuel">--</div>
-        <div class="stat-sub" id="srcFuel">--</div>
-      </div>
-    </div>
 
-    <!-- DYNAMIC EXTRA SECTION FOR EXCHANGE / GOLD / OIL -->
-    <div id="extraSection"></div>
+        <div class="stat stat-gold">
+          <div class="stat-top">
+            <div class="stat-label">
+              <span class="stat-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="m12 3 8 5-3 12H7L4 8l8-5Z"/>
+                  <path d="m4 8 8 5 8-5"/>
+                </svg>
+              </span>
+              <span>GOLD / OZ</span>
+            </div>
+            <span class="pill pill-warn" id="stGd">យោង</span>
+          </div>
+
+          <div class="stat-val" id="vGold">--</div>
+          <div class="stat-sub" id="srcGd">--</div>
+        </div>
+
+        <div class="stat stat-oil">
+          <div class="stat-top">
+            <div class="stat-label">
+              <span class="stat-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 3s7 7.2 7 12a7 7 0 1 1-14 0c0-4.8 7-12 7-12Z"/>
+                </svg>
+              </span>
+              <span>BRENT CRUDE</span>
+            </div>
+            <span class="pill pill-warn" id="stOil">យោង</span>
+          </div>
+
+          <div class="stat-val" id="vBrent">--</div>
+          <div class="stat-sub" id="srcOil">--</div>
+        </div>
+
+        <div class="stat stat-fuel">
+          <div class="stat-top">
+            <div class="stat-label">
+              <span class="stat-icon">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 3s7 7.2 7 12a7 7 0 1 1-14 0c0-4.8 7-12 7-12Z"/>
+                </svg>
+              </span>
+              <span>LOCAL FUEL</span>
+            </div>
+            <span class="pill pill-warn" id="stFuel">យោង</span>
+          </div>
+
+          <div class="stat-val" id="vFuel">--</div>
+          <div class="stat-sub" id="srcFuel">--</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DYNAMIC CONTENT -->
+    <section id="extraSection" class="extra-section"></section>
+
   </main>
 
+  <!-- FOOTER -->
   <footer class="footer">
-    <span>© 2026 CAMBO LIVE MARKET</span>
-    <span id="updatedText">កំពុងទាញយកទិន្នន័យ...</span>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>CAMBO LIVE MARKET</strong>
+        <span>Reliable Market Information</span>
+      </div>
+
+      <div class="footer-meta">
+        <span class="footer-status">
+          <span class="live-dot"></span>
+          MARKET DATA
+        </span>
+        <span id="updatedText">កំពុងទាញយកទិន្នន័យ...</span>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      © 2026 CAMBO LIVE MARKET. All rights reserved.
+    </div>
   </footer>
 
-  <script src="app.js?v=3"></script>
+  <!-- THEME SWITCH -->
+  <script>
+    (function () {
+      const body = document.body;
+      const toggle = document.getElementById("themeToggle");
+      const saved = localStorage.getItem("cambo-market-theme");
+
+      function setTheme(theme) {
+        body.setAttribute("data-theme", theme);
+        localStorage.setItem("cambo-market-theme", theme);
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute(
+            "content",
+            theme === "dark" ? "#111827" : "#f7f8fa"
+          );
+        }
+      }
+
+      setTheme(saved === "dark" ? "dark" : "light");
+
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          const next =
+            body.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          setTheme(next);
+        });
+      }
+    })();
+  </script>
+
+  <script src="app.js?v=4"></script>
+
 </body>
 </html>
