@@ -2,16 +2,17 @@
 /* =====================================================
    CAMBO LIVE MARKET
    COMPLETE BACKEND API
-   Version: 3.3.0
+   Version: 3.4.0
 
    Exchange:
-   - Cambodia official USD/KHR
-   - KB PRASAC Bank buy/sell rates
-   - International currency rates
+   - Cambodia Official USD/KHR
+   - KB PRASAC Bank
+   - ABA Bank
+   - International Currency Rates
 
    Gold:
    - International XAU/USD
-   - Cambodian gold reference calculator
+   - Cambodian Gold Reference Calculator
 
    Oil:
    - Brent / WTI from EIA
@@ -19,29 +20,34 @@
    Fuel:
    - Cambodia MEF DataEF
 
-   FIX v3.3.0:
-   - Parallel KB PRASAC page requests
+   FIX v3.4.0:
+   - Added official ABA Bank exchange rates
+   - KB PRASAC and ABA fetched independently
    - Direct + Jina Reader fallback
-   - HTML + Markdown table extraction
-   - Improved bank rate/date parsing
-   - Detailed bank source errors
+   - HTML + Markdown + Plain text parsing
+   - Preserve exchange.bank compatibility
+   - Added exchange.aba and exchange.banks
    - No hardcoded bank rates
-   - Preserve existing API response fields
 ===================================================== */
 
-const VERSION = "3.3.0";
+const VERSION = "3.4.0";
 
 const SOURCES = {
-  exchange:
-    "https://open.er-api.com/v6/latest/USD",
+  exchange: "https://open.er-api.com/v6/latest/USD",
 
   official:
     "https://www.tax.gov.kh/gdtwebsiteweb/kh/exchange-rate",
 
-  bank: [
-    "https://www.kbprasacbank.com.kh/en/personal/service/foreign-exchange/",
-    "https://www.kbprasacbank.com.kh/en/business/service/foreign-exchange/"
-  ],
+  banks: {
+    kbprasac: [
+      "https://www.kbprasacbank.com.kh/en/personal/service/foreign-exchange/",
+      "https://www.kbprasacbank.com.kh/en/business/service/foreign-exchange/"
+    ],
+
+    aba: [
+      "https://www.ababank.com/forex-exchange/"
+    ]
+  },
 
   gold:
     "https://api.goldprice.dev/v1/prices?symbol=XAU-USD-SPOT",
@@ -130,11 +136,7 @@ async function fetchJSON(url, headers = {}) {
 }
 
 function numberOrNull(value) {
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
+  if (value === null || value === undefined || value === "") {
     return null;
   }
 
@@ -206,7 +208,7 @@ function stripHTML(value) {
 }
 
 /* =====================================================
-   3. STRICT DATE VALIDATION
+   3. DATE VALIDATION
 ===================================================== */
 
 const ENGLISH_MONTHS = {
@@ -258,9 +260,7 @@ function makeValidDate(year, month, day) {
     return null;
   }
 
-  const date = new Date(
-    Date.UTC(year, month - 1, day)
-  );
+  const date = new Date(Date.UTC(year, month - 1, day));
 
   if (
     date.getUTCFullYear() !== year ||
@@ -304,13 +304,10 @@ function extractOfficialDate(html, pageText) {
 
   let match;
 
-  const isoPattern =
-    /\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/g;
+  const isoPattern = /\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/g;
 
   while ((match = isoPattern.exec(text))) {
-    const valid = makeValidDate(
-      match[1], match[2], match[3]
-    );
+    const valid = makeValidDate(match[1], match[2], match[3]);
 
     if (valid) return valid;
   }
@@ -319,13 +316,9 @@ function extractOfficialDate(html, pageText) {
     /\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\s+(\d{1,2})(?:st|nd|rd|th)?[,]?\s+(20\d{2})\b/gi;
 
   while ((match = monthFirst.exec(text))) {
-    const month = ENGLISH_MONTHS[
-      match[1].toLowerCase()
-    ];
+    const month = ENGLISH_MONTHS[match[1].toLowerCase()];
 
-    const valid = makeValidDate(
-      match[3], month, match[2]
-    );
+    const valid = makeValidDate(match[3], month, match[2]);
 
     if (valid) return valid;
   }
@@ -334,13 +327,9 @@ function extractOfficialDate(html, pageText) {
     /\b(\d{1,2})(?:st|nd|rd|th)?\s+(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[,]?\s+(20\d{2})\b/gi;
 
   while ((match = dayFirst.exec(text))) {
-    const month = ENGLISH_MONTHS[
-      match[2].toLowerCase()
-    ];
+    const month = ENGLISH_MONTHS[match[2].toLowerCase()];
 
-    const valid = makeValidDate(
-      match[3], month, match[1]
-    );
+    const valid = makeValidDate(match[3], month, match[1]);
 
     if (valid) return valid;
   }
@@ -353,9 +342,7 @@ function extractOfficialDate(html, pageText) {
 
     if (!month) continue;
 
-    const valid = makeValidDate(
-      match[3], month, match[1]
-    );
+    const valid = makeValidDate(match[3], month, match[1]);
 
     if (valid) return valid;
   }
@@ -364,9 +351,7 @@ function extractOfficialDate(html, pageText) {
     /(?:date|dated|effective|ថ្ងៃ|កាលបរិច្ឆេទ)[^0-9]{0,35}(\d{1,2})[/-](\d{1,2})[/-](20\d{2})/gi;
 
   while ((match = numericPattern.exec(text))) {
-    const valid = makeValidDate(
-      match[3], match[2], match[1]
-    );
+    const valid = makeValidDate(match[3], match[2], match[1]);
 
     if (valid) return valid;
   }
@@ -381,22 +366,15 @@ function extractOfficialDate(html, pageText) {
 async function getInternationalExchange() {
   const data = await fetchJSON(SOURCES.exchange);
 
-  if (
-    data.result !== "success" ||
-    !data.rates
-  ) {
-    throw new Error(
-      "Invalid international exchange response"
-    );
+  if (data.result !== "success" || !data.rates) {
+    throw new Error("Invalid international exchange response");
   }
 
   const rates = data.rates;
   const usdKhr = numberOrNull(rates.KHR);
 
   if (!usdKhr || usdKhr <= 0) {
-    throw new Error(
-      "International USD/KHR rate unavailable"
-    );
+    throw new Error("International USD/KHR rate unavailable");
   }
 
   const converterRates = { USD: 1 };
@@ -418,22 +396,17 @@ async function getInternationalExchange() {
   ];
 
   const localRates = currencies
-    .filter(currency =>
-      numberOrNull(rates[currency]) !== null
-    )
+    .filter(currency => numberOrNull(rates[currency]) !== null)
     .map(currency => ({
       currency,
-      rateKhr:
-        currency === "KHR"
-          ? 1
-          : roundPrice(usdKhr / rates[currency], 6),
+      rateKhr: currency === "KHR"
+        ? 1
+        : roundPrice(usdKhr / rates[currency], 6),
       source: "ExchangeRate-API"
     }));
 
   const international = currencies
-    .filter(currency =>
-      numberOrNull(rates[currency]) !== null
-    )
+    .filter(currency => numberOrNull(rates[currency]) !== null)
     .map(currency => ({
       currency,
       rateUsd: roundPrice(1 / rates[currency], 8),
@@ -460,17 +433,13 @@ async function getOfficialExchange() {
     const html = await fetchText(
       SOURCES.official,
       {
-        "User-Agent":
-          "Mozilla/5.0 CAMBO-LIVE-MARKET/3.3",
-        "Accept":
-          "text/html,application/xhtml+xml",
+        "User-Agent": "Mozilla/5.0 CAMBO-LIVE-MARKET/3.4",
+        "Accept": "text/html,application/xhtml+xml",
         "Accept-Language": "en-US,en;q=0.9,km;q=0.8"
       }
     );
 
-    const pageText = khmerDigitsToArabic(
-      stripHTML(html)
-    );
+    const pageText = khmerDigitsToArabic(stripHTML(html));
 
     let officialRate = null;
 
@@ -491,15 +460,10 @@ async function getOfficialExchange() {
     }
 
     if (!officialRate || officialRate <= 0) {
-      throw new Error(
-        "Could not read official USD/KHR rate from GDT"
-      );
+      throw new Error("Could not read official USD/KHR rate from GDT");
     }
 
-    const rateDate = extractOfficialDate(
-      html,
-      pageText
-    );
+    const rateDate = extractOfficialDate(html, pageText);
 
     return {
       currency: "USD/KHR",
@@ -512,8 +476,7 @@ async function getOfficialExchange() {
       status: "live",
       note:
         "Official published reference rate. Not a commercial bank buy/sell quote.",
-      dateStatus:
-        rateDate ? "verified" : "unavailable"
+      dateStatus: rateDate ? "verified" : "unavailable"
     };
 
   } catch (error) {
@@ -533,13 +496,11 @@ async function getOfficialExchange() {
 }
 
 /* =====================================================
-   6. KB PRASAC BANK EXCHANGE - v3.3.0
+   6. BANK RATE PARSER
 ===================================================== */
 
 function cleanBankNumber(value) {
-  if (value === null || value === undefined) {
-    return null;
-  }
+  if (value === null || value === undefined) return null;
 
   return numberOrNull(
     String(value)
@@ -560,7 +521,13 @@ function normalizeBankPair(value) {
     .replace(/_/g, "-");
 }
 
-function addBankRate(results, pairValue, buyValue, sellValue) {
+function addBankRate(
+  results,
+  pairValue,
+  buyValue,
+  sellValue,
+  bankName
+) {
   const pairMatch = normalizeBankPair(pairValue).match(
     /^([A-Z]{3})[-/]([A-Z]{3})$/
   );
@@ -591,15 +558,15 @@ function addBankRate(results, pairValue, buyValue, sellValue) {
     pair,
     buy,
     sell,
-    source: "KB PRASAC Bank"
+    source: bankName
   });
 }
 
-function extractBankRows(content) {
+function extractBankRows(content, bankName) {
   const results = [];
   const html = String(content || "");
 
-  // Method 1: Standard HTML table rows.
+  // HTML table rows
   const rows = html.match(
     /<tr\b[^>]*>[\s\S]*?<\/tr>/gi
   ) || [];
@@ -609,9 +576,7 @@ function extractBankRows(content) {
       /<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/gi
     ) || [];
 
-    const values = cells.map(cell =>
-      stripHTML(cell)
-    );
+    const values = cells.map(cell => stripHTML(cell));
 
     if (values.length < 3) continue;
 
@@ -619,11 +584,12 @@ function extractBankRows(content) {
       results,
       values[0],
       values[1],
-      values[2]
+      values[2],
+      bankName
     );
   }
 
-  // Method 2: Markdown tables from reader/proxy.
+  // Markdown tables
   const lines = html.split(/\r?\n/);
 
   for (const line of lines) {
@@ -642,11 +608,7 @@ function extractBankRows(content) {
 
     if (cells.length < 3) continue;
 
-    if (
-      cells.some(cell =>
-        /^:?-{2,}:?$/.test(cell)
-      )
-    ) {
+    if (cells.some(cell => /^:?-{2,}:?$/.test(cell))) {
       continue;
     }
 
@@ -654,11 +616,12 @@ function extractBankRows(content) {
       results,
       cells[0],
       cells[1],
-      cells[2]
+      cells[2],
+      bankName
     );
   }
 
-  // Method 3: Plain text pair rows.
+  // Plain text rows
   const plainText = stripHTML(html);
 
   const pairPattern =
@@ -671,7 +634,8 @@ function extractBankRows(content) {
       results,
       `${match[1]}-${match[2]}`,
       match[3],
-      match[4]
+      match[4],
+      bankName
     );
   }
 
@@ -685,6 +649,7 @@ function extractBankUpdatedDate(content) {
     /Updated Date\s*:\s*(.{5,100}?)(?:Currencies|Remark|$)/i,
     /Upload Date\s*:\s*(.{5,100}?)(?:Currencies|Remark|$)/i,
     /Updated\s*:\s*(.{5,80}?)(?:Currencies|Remark|$)/i,
+    /Upload Date\s*:?\s*(\d{1,2}\s+\w+\s+20\d{2}(?:\s+\d{1,2}:\d{2}\s*(?:AM|PM)?)?)/i,
     /Date\s*:\s*(\d{1,2}\s+\w+\s+20\d{2}(?:\s+at\s+[^|]+)?)/i
   ];
 
@@ -692,9 +657,7 @@ function extractBankUpdatedDate(content) {
     const match = text.match(pattern);
 
     if (match) {
-      return match[1]
-        .replace(/\s+/g, " ")
-        .trim();
+      return match[1].replace(/\s+/g, " ").trim();
     }
   }
 
@@ -704,20 +667,19 @@ function extractBankUpdatedDate(content) {
 function getBankRequestHeaders() {
   return {
     "User-Agent":
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
     "Accept":
       "text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.7",
-    "Accept-Language":
-      "en-US,en;q=0.9",
+    "Accept-Language": "en-US,en;q=0.9",
     "Cache-Control": "no-cache",
     "Pragma": "no-cache"
   };
 }
 
-function makeBankAttempts() {
+function makeBankAttempts(urls) {
   const attempts = [];
 
-  for (const officialUrl of SOURCES.bank) {
+  for (const officialUrl of urls) {
     attempts.push({
       type: "direct",
       officialUrl,
@@ -727,15 +689,14 @@ function makeBankAttempts() {
     attempts.push({
       type: "reader",
       officialUrl,
-      requestUrl:
-        `https://r.jina.ai/${officialUrl}`
+      requestUrl: `https://r.jina.ai/${officialUrl}`
     });
   }
 
   return attempts;
 }
 
-async function fetchBankAttempt(attempt) {
+async function fetchBankAttempt(attempt, bankName) {
   const headers = getBankRequestHeaders();
 
   if (attempt.type === "reader") {
@@ -752,7 +713,7 @@ async function fetchBankAttempt(attempt) {
     throw new Error("Empty or incomplete bank response");
   }
 
-  const rates = extractBankRows(content);
+  const rates = extractBankRows(content, bankName);
 
   if (!rates.length) {
     throw new Error(
@@ -767,15 +728,17 @@ async function fetchBankAttempt(attempt) {
   };
 }
 
-async function getBankExchange() {
-  const attempts = makeBankAttempts();
+/* =====================================================
+   7. GENERIC BANK FETCHER
+===================================================== */
 
+async function getOneBankExchange(config) {
+  const attempts = makeBankAttempts(config.urls);
   const errors = [];
 
-  // All official pages and reader fallbacks are tried concurrently.
   const jobs = attempts.map(async attempt => {
     try {
-      return await fetchBankAttempt(attempt);
+      return await fetchBankAttempt(attempt, config.name);
     } catch (error) {
       errors.push(
         `${attempt.type} ${attempt.officialUrl}: ${statusError(error)}`
@@ -786,55 +749,37 @@ async function getBankExchange() {
   });
 
   try {
-    // First successful source wins.
     const result = await Promise.any(jobs);
-
     const rates = result.rates;
 
-    const usdKhr = rates.find(
-      item => item.pair === "USD/KHR"
-    );
-
-    const thbKhr = rates.find(
-      item => item.pair === "THB/KHR"
-    );
+    const usdKhr = rates.find(item => item.pair === "USD/KHR");
+    const thbKhr = rates.find(item => item.pair === "THB/KHR");
 
     return {
-      name: "KB PRASAC Bank",
-      source: "KB PRASAC Bank",
+      name: config.name,
+      source: config.name,
       sourceUrl: result.attempt.officialUrl,
       status: "live",
-      updatedAt: extractBankUpdatedDate(
-        result.content
-      ),
+      updatedAt: extractBankUpdatedDate(result.content),
       rates,
 
       usdKhr: usdKhr
-        ? {
-            buy: usdKhr.buy,
-            sell: usdKhr.sell
-          }
+        ? { buy: usdKhr.buy, sell: usdKhr.sell }
         : null,
 
       thbKhr: thbKhr
-        ? {
-            buy: thbKhr.buy,
-            sell: thbKhr.sell
-          }
+        ? { buy: thbKhr.buy, sell: thbKhr.sell }
         : null,
 
-      note:
-        "Bank buy and sell rates. Rates may change; confirm with the bank before making a transaction.",
-
-      retrievalMethod:
-        result.attempt.type
+      note: config.note,
+      retrievalMethod: result.attempt.type
     };
 
   } catch {
     return {
-      name: "KB PRASAC Bank",
-      source: "KB PRASAC Bank",
-      sourceUrl: SOURCES.bank[0],
+      name: config.name,
+      source: config.name,
+      sourceUrl: config.urls[0],
       status: "unavailable",
       updatedAt: null,
       rates: [],
@@ -842,24 +787,48 @@ async function getBankExchange() {
       thbKhr: null,
       error: errors.length
         ? errors.join(" | ")
-        : "All KB PRASAC sources failed"
+        : `All ${config.name} sources failed`
     };
   }
 }
 
 /* =====================================================
-   7. COMBINED EXCHANGE
+   8. KB PRASAC + ABA
+===================================================== */
+
+async function getBankExchange() {
+  return getOneBankExchange({
+    name: "KB PRASAC Bank",
+    urls: SOURCES.banks.kbprasac,
+    note:
+      "KB PRASAC bank buy and sell rates. Rates may change; confirm with the bank before making a transaction."
+  });
+}
+
+async function getABAExchange() {
+  return getOneBankExchange({
+    name: "ABA Bank",
+    urls: SOURCES.banks.aba,
+    note:
+      "ABA Bank indicative exchange rates. Rates may change without notice; confirm with ABA before making a transaction."
+  });
+}
+
+/* =====================================================
+   9. COMBINED EXCHANGE
 ===================================================== */
 
 async function getExchange() {
   const [
     internationalResult,
     official,
-    bank
+    bank,
+    aba
   ] = await Promise.allSettled([
     getInternationalExchange(),
     getOfficialExchange(),
-    getBankExchange()
+    getBankExchange(),
+    getABAExchange()
   ]);
 
   const international =
@@ -897,21 +866,26 @@ async function getExchange() {
           error: statusError(bank.reason)
         };
 
-  const officialUsdKhr =
-    numberOrNull(officialRate.value);
+  const abaRates =
+    aba.status === "fulfilled"
+      ? aba.value
+      : {
+          name: "ABA Bank",
+          status: "unavailable",
+          rates: [],
+          usdKhr: null,
+          thbKhr: null,
+          error: statusError(aba.reason)
+        };
 
-  const marketUsdKhr =
-    numberOrNull(international?.usdKhr);
+  const officialUsdKhr = numberOrNull(officialRate.value);
+  const marketUsdKhr = numberOrNull(international?.usdKhr);
 
-  const usdKhr =
-    officialUsdKhr ||
-    marketUsdKhr ||
-    null;
+  const usdKhr = officialUsdKhr || marketUsdKhr || null;
 
-  const converterRates =
-    international?.converterRates || {
-      USD: 1
-    };
+  const converterRates = international?.converterRates || {
+    USD: 1
+  };
 
   if (marketUsdKhr) {
     converterRates.KHR = marketUsdKhr;
@@ -923,6 +897,15 @@ async function getExchange() {
       : international
         ? "partial"
         : "unavailable";
+
+  const banks = [
+    bankRates,
+    abaRates
+  ];
+
+  const liveBankCount = banks.filter(
+    item => item.status === "live"
+  ).length;
 
   return {
     usdKhr,
@@ -944,8 +927,7 @@ async function getExchange() {
       rate: officialRate.rate,
       currency: "USD/KHR",
       date: officialRate.date,
-      dateStatus:
-        officialRate.dateStatus || "unavailable",
+      dateStatus: officialRate.dateStatus || "unavailable",
       source: officialRate.source,
       sourceUrl: officialRate.sourceUrl,
       status: officialRate.status,
@@ -953,15 +935,32 @@ async function getExchange() {
       error: officialRate.error || null
     },
 
+    // Backward compatibility
     bank: bankRates,
+
+    // New ABA field
+    aba: abaRates,
+
+    // New multi-bank collection
+    banks,
+
+    bankSummary: {
+      total: banks.length,
+      live: liveBankCount,
+      unavailable: banks.length - liveBankCount,
+      status:
+        liveBankCount === banks.length
+          ? "live"
+          : liveBankCount > 0
+            ? "partial"
+            : "unavailable"
+    },
 
     market: {
       usdKhr: marketUsdKhr,
-      source:
-        international?.source || "ExchangeRate-API",
+      source: international?.source || "ExchangeRate-API",
       asOf: international?.asOf || null,
-      status:
-        international?.status || "unavailable",
+      status: international?.status || "unavailable",
       error: internationalError
     },
 
@@ -969,13 +968,12 @@ async function getExchange() {
 
     rates: international?.rates || [],
 
-    international:
-      international?.international || []
+    international: international?.international || []
   };
 }
 
 /* =====================================================
-   8. LOCAL GOLD CALCULATOR
+   10. LOCAL GOLD CALCULATOR
 ===================================================== */
 
 function calculateLocalGold(spotUsd, usdKhr) {
@@ -988,18 +986,12 @@ function calculateLocalGold(spotUsd, usdKhr) {
     return [];
   }
 
-  const pureGoldUsdPerGram =
-    spotUsd / OUNCE_TO_GRAM;
-
-  const pureGoldKhrPerGram =
-    pureGoldUsdPerGram * usdKhr;
+  const pureGoldUsdPerGram = spotUsd / OUNCE_TO_GRAM;
+  const pureGoldKhrPerGram = pureGoldUsdPerGram * usdKhr;
 
   return GOLD_KARATS.map(item => {
-    const usdPerGram =
-      pureGoldUsdPerGram * item.purity;
-
-    const khrPerGram =
-      pureGoldKhrPerGram * item.purity;
+    const usdPerGram = pureGoldUsdPerGram * item.purity;
+    const khrPerGram = pureGoldKhrPerGram * item.purity;
 
     return {
       name: item.name,
@@ -1007,56 +999,46 @@ function calculateLocalGold(spotUsd, usdKhr) {
       karat: item.karat,
       purity: item.purity,
 
-      usdPerGram:
-        roundPrice(usdPerGram, 4),
+      usdPerGram: roundPrice(usdPerGram, 4),
+      khrPerGram: roundPrice(khrPerGram, 2),
 
-      khrPerGram:
-        roundPrice(khrPerGram, 2),
+      usdPerHun: roundPrice(
+        usdPerGram * GOLD_UNITS.hun,
+        2
+      ),
 
-      usdPerHun:
-        roundPrice(
-          usdPerGram * GOLD_UNITS.hun,
-          2
-        ),
+      khrPerHun: roundPrice(
+        khrPerGram * GOLD_UNITS.hun,
+        0
+      ),
 
-      khrPerHun:
-        roundPrice(
-          khrPerGram * GOLD_UNITS.hun,
-          0
-        ),
+      usdPerChi: roundPrice(
+        usdPerGram * GOLD_UNITS.chi,
+        2
+      ),
 
-      usdPerChi:
-        roundPrice(
-          usdPerGram * GOLD_UNITS.chi,
-          2
-        ),
+      khrPerChi: roundPrice(
+        khrPerGram * GOLD_UNITS.chi,
+        0
+      ),
 
-      khrPerChi:
-        roundPrice(
-          khrPerGram * GOLD_UNITS.chi,
-          0
-        ),
+      usdPerDamlung: roundPrice(
+        usdPerGram * GOLD_UNITS.damlung,
+        2
+      ),
 
-      usdPerDamlung:
-        roundPrice(
-          usdPerGram * GOLD_UNITS.damlung,
-          2
-        ),
+      khrPerDamlung: roundPrice(
+        khrPerGram * GOLD_UNITS.damlung,
+        0
+      ),
 
-      khrPerDamlung:
-        roundPrice(
-          khrPerGram * GOLD_UNITS.damlung,
-          0
-        ),
-
-      source:
-        "Calculated from XAU/USD and USD/KHR"
+      source: "Calculated from XAU/USD and USD/KHR"
     };
   });
 }
 
 /* =====================================================
-   9. INTERNATIONAL GOLD
+   11. INTERNATIONAL GOLD
 ===================================================== */
 
 async function getGold(usdKhr) {
@@ -1068,15 +1050,10 @@ async function getGold(usdKhr) {
         `Bearer ${process.env.GOLDPRICE_API_KEY}`;
     }
 
-    const data = await fetchJSON(
-      SOURCES.gold,
-      headers
-    );
+    const data = await fetchJSON(SOURCES.gold, headers);
 
     const item = Array.isArray(data.symbols)
-      ? data.symbols.find(
-          symbol => symbol.symbol === "XAU"
-        )
+      ? data.symbols.find(symbol => symbol.symbol === "XAU")
       : null;
 
     if (!item) {
@@ -1090,27 +1067,19 @@ async function getGold(usdKhr) {
       spotUsd <= 0 ||
       item.is_stale === true
     ) {
-      throw new Error(
-        "Gold price unavailable or stale"
-      );
+      throw new Error("Gold price unavailable or stale");
     }
 
-    const gramUsd =
-      spotUsd / OUNCE_TO_GRAM;
-
-    const local = calculateLocalGold(
-      spotUsd,
-      usdKhr
-    );
+    const gramUsd = spotUsd / OUNCE_TO_GRAM;
+    const local = calculateLocalGold(spotUsd, usdKhr);
 
     return {
       spotUsd,
       gramUsd,
 
-      gramKhr:
-        usdKhr
-          ? roundPrice(gramUsd * usdKhr, 2)
-          : null,
+      gramKhr: usdKhr
+        ? roundPrice(gramUsd * usdKhr, 2)
+        : null,
 
       source: "GoldPrice.dev",
       asOf: item.computed_at || null,
@@ -1119,8 +1088,7 @@ async function getGold(usdKhr) {
 
       local,
 
-      localStatus:
-        local.length > 0 ? "derived" : "unavailable",
+      localStatus: local.length > 0 ? "derived" : "unavailable",
 
       localSource:
         "Calculated from international gold spot price",
@@ -1158,8 +1126,7 @@ async function getGold(usdKhr) {
       local: [],
       localStatus: "unavailable",
 
-      localNote:
-        "Cambodia gold reference is unavailable.",
+      localNote: "Cambodia gold reference is unavailable.",
 
       shopPrices: {
         buy: null,
@@ -1173,7 +1140,7 @@ async function getGold(usdKhr) {
 }
 
 /* =====================================================
-   10. CAMBODIA FUEL PRICES
+   12. CAMBODIA FUEL PRICES
 ===================================================== */
 
 async function getFuel() {
@@ -1187,9 +1154,7 @@ async function getFuel() {
       : [];
 
     if (!records.length) {
-      throw new Error(
-        "MEF returned no fuel records"
-      );
+      throw new Error("MEF returned no fuel records");
     }
 
     const today = getTodayCambodia();
@@ -1207,8 +1172,7 @@ async function getFuel() {
           record.gasoil_50ppm_unit_price
         ),
 
-        sourceLink:
-          record.source_link || null
+        sourceLink: record.source_link || null
       }))
       .filter(item =>
         item.startDate &&
@@ -1219,15 +1183,11 @@ async function getFuel() {
         )
       )
       .sort((a, b) =>
-        String(b.startDate).localeCompare(
-          String(a.startDate)
-        )
+        String(b.startDate).localeCompare(String(a.startDate))
       );
 
     if (!validRecords.length) {
-      throw new Error(
-        "No valid fuel prices found"
-      );
+      throw new Error("No valid fuel prices found");
     }
 
     const active = validRecords.find(item =>
@@ -1235,9 +1195,7 @@ async function getFuel() {
       item.endDate >= today
     );
 
-    const selected =
-      active || validRecords[0];
-
+    const selected = active || validRecords[0];
     const local = [];
 
     if (selected.gasoline !== null) {
@@ -1265,8 +1223,7 @@ async function getFuel() {
       diesel: selected.diesel,
       local,
 
-      localStatus:
-        active ? "live" : "stale",
+      localStatus: active ? "live" : "stale",
 
       localDate: selected.startDate,
       localEndDate: selected.endDate,
@@ -1293,7 +1250,7 @@ async function getFuel() {
 }
 
 /* =====================================================
-   11. INTERNATIONAL OIL - EIA
+   13. INTERNATIONAL OIL - EIA
 ===================================================== */
 
 async function getEIAPrice(series) {
@@ -1312,20 +1269,11 @@ async function getEIAPrice(series) {
     series
   );
 
-  url.searchParams.set(
-    "sort[0][column]",
-    "period"
-  );
-
-  url.searchParams.set(
-    "sort[0][direction]",
-    "desc"
-  );
-
+  url.searchParams.set("sort[0][column]", "period");
+  url.searchParams.set("sort[0][direction]", "desc");
   url.searchParams.set("length", "1");
 
   const data = await fetchJSON(url.toString());
-
   const item = data?.response?.data?.[0];
 
   if (!item) return null;
@@ -1395,7 +1343,7 @@ async function getOil() {
 }
 
 /* =====================================================
-   12. API HANDLER
+   14. API HANDLER
 ===================================================== */
 
 export default async function handler(req, res) {
@@ -1404,10 +1352,7 @@ export default async function handler(req, res) {
     "application/json; charset=utf-8"
   );
 
-  res.setHeader(
-    "Access-Control-Allow-Origin",
-    "*"
-  );
+  res.setHeader("Access-Control-Allow-Origin", "*");
 
   res.setHeader(
     "Access-Control-Allow-Methods",
@@ -1440,11 +1385,7 @@ export default async function handler(req, res) {
   try {
     const exchange = await getExchange();
 
-    const [
-      gold,
-      fuel,
-      oil
-    ] = await Promise.all([
+    const [gold, fuel, oil] = await Promise.all([
       getGold(exchange.usdKhr),
       getFuel(),
       getOil()
@@ -1455,8 +1396,7 @@ export default async function handler(req, res) {
 
       version: VERSION,
 
-      updatedAt:
-        new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
 
       exchange,
 
@@ -1465,40 +1405,23 @@ export default async function handler(req, res) {
       oil: {
         ...oil,
 
-        localGasolineKhr:
-          fuel.gasoline,
+        localGasolineKhr: fuel.gasoline,
+        localDieselKhr: fuel.diesel,
 
-        localDieselKhr:
-          fuel.diesel,
+        local: fuel.local,
 
-        local:
-          fuel.local,
+        localStatus: fuel.localStatus,
+        localDate: fuel.localDate,
+        localEndDate: fuel.localEndDate,
 
-        localStatus:
-          fuel.localStatus,
-
-        localDate:
-          fuel.localDate,
-
-        localEndDate:
-          fuel.localEndDate,
-
-        fuelSource:
-          fuel.source,
-
-        fuelSourceLink:
-          fuel.sourceLink || null,
-
-        fuelError:
-          fuel.error || null,
-
-        fuelNote:
-          fuel.note || null
+        fuelSource: fuel.source,
+        fuelSourceLink: fuel.sourceLink || null,
+        fuelError: fuel.error || null,
+        fuelNote: fuel.note || null
       },
 
       sourceStatus: {
-        exchange:
-          exchange.status,
+        exchange: exchange.status,
 
         officialExchange:
           exchange.localOfficial.status,
@@ -1506,23 +1429,28 @@ export default async function handler(req, res) {
         officialExchangeDate:
           exchange.localOfficial.dateStatus,
 
+        // Keep old KB PRASAC status field
         bankExchange:
           exchange.bank.status,
+
+        // New ABA status
+        abaExchange:
+          exchange.aba.status,
+
+        // Combined bank status
+        commercialBanks:
+          exchange.bankSummary.status,
 
         internationalExchange:
           exchange.market.status,
 
-        gold:
-          gold.status,
+        gold: gold.status,
 
-        localGold:
-          gold.localStatus,
+        localGold: gold.localStatus,
 
-        fuel:
-          fuel.localStatus,
+        fuel: fuel.localStatus,
 
-        oil:
-          oil.status
+        oil: oil.status
       }
     };
 
