@@ -2,10 +2,11 @@
 /* =====================================================
    CAMBO LIVE MARKET
    PREMIUM MARKET APPLICATION
-   Version: 6.1.0
+   Version: 6.2.0
 
-   - Official NBC / MEF Exchange Rate
-   - International Exchange Reference
+   API v3.0.0 Compatible
+   - Official Exchange Rate
+   - International Market Reference
    - Bank Buy / Sell Rates
    - Currency Converter
    - SVG Currency Flags
@@ -38,9 +39,9 @@ const TEXT = {
   km: {
     loading: "កំពុងទាញយកទិន្នន័យ...",
     unavailable: "មិនមានទិន្នន័យ",
-    official: "អត្រាយោងផ្លូវការ",
+    official: "អត្រាប្តូរប្រាក់ផ្លូវការ",
     market: "អត្រាទីផ្សារយោង",
-    bankRates: "អត្រាទិញ និងលក់របស់ធនាគារ",
+    bankRates: "អត្រាប្តូរប្រាក់ធនាគារ",
     bank: "ធនាគារ",
     currency: "រូបិយប័ណ្ណ",
     buy: "ទិញចូល",
@@ -56,7 +57,7 @@ const TEXT = {
     noGoldData: "មិនទាន់មានទិន្នន័យមាសទេ។",
     noFuelData: "មិនទាន់មានតម្លៃប្រេងឥន្ធនៈទេ។",
     noOilData: "មិនទាន់មានតម្លៃប្រេងអន្តរជាតិទេ។",
-    noExchangeData: "មិនទាន់មានអត្រាប្ដូរប្រាក់ទេ។",
+    noExchangeData: "មិនទាន់មានអត្រាប្តូរប្រាក់ទេ។",
     goldPurity: "កម្រិតមាស",
     gram: "ក្រាម",
     hun: "ហ៊ុន",
@@ -78,13 +79,13 @@ const TEXT = {
     updated: "បានធ្វើបច្ចុប្បន្នភាព",
     retry: "សូមចុច Refresh ដើម្បីសាកល្បងម្ដងទៀត។",
     connectionError: "មានបញ្ហាក្នុងការទាញយកទិន្នន័យ",
-    converter: "កម្មវិធីប្ដូរប្រាក់",
+    converter: "កម្មវិធីប្តូរប្រាក់",
     amount: "ចំនួនទឹកប្រាក់",
     from: "ពី",
     to: "ទៅ",
     result: "លទ្ធផល",
-    rate: "អត្រាប្ដូរ",
-    officialSource: "ធនាគារជាតិនៃកម្ពុជា / MEF",
+    rate: "អត្រាប្តូរ",
+    officialSource: "អគ្គនាយកដ្ឋានពន្ធដារ / ធនាគារជាតិនៃកម្ពុជា",
     marketSource: "អត្រាទីផ្សារអន្តរជាតិ",
     derived: "គណនាយោង",
     notConfigured: "មិនទាន់កំណត់ API",
@@ -94,20 +95,23 @@ const TEXT = {
     internationalSource: "ប្រភពអន្តរជាតិ",
     noRecords: "មិនមានទិន្នន័យដែលអាចបង្ហាញបានទេ។",
     bankNote: "អត្រាធនាគារអាចខុសគ្នាតាមសាខា និងពេលវេលាប្រតិបត្តិការ។ សូមផ្ទៀងផ្ទាត់ជាមួយធនាគារមុនធ្វើប្រតិបត្តិការ។",
-    referenceKhr: "អត្រាប្ដូរប្រាក់យោងជា រៀល",
-    internationalRates: "អត្រាប្ដូរប្រាក់អន្តរជាតិ",
-    unavailableReason: "ប្រភពមិនអាចផ្ដល់ទិន្នន័យនៅពេលនេះទេ។",
+    referenceKhr: "អត្រាប្តូរប្រាក់យោងជា រៀល",
+    internationalRates: "អត្រាប្តូរប្រាក់អន្តរជាតិ",
+    unavailableReason: "ប្រភពមិនអាចផ្តល់ទិន្នន័យនៅពេលនេះទេ។",
     officialNote: "អត្រាយោងផ្លូវការ មិនមែនជាតម្លៃទិញ/លក់របស់ធនាគារពាណិជ្ជទេ។",
-    startDate: "ថ្ងៃចាប់ផ្ដើម",
-    endDate: "ថ្ងៃបញ្ចប់"
+    startDate: "ថ្ងៃចាប់ផ្តើម",
+    endDate: "ថ្ងៃបញ្ចប់",
+    bankUnavailable: "ធនាគារមិនទាន់អាចផ្តល់ទិន្នន័យបានទេ។",
+    bankError: "មូលហេតុ",
+    status: "ស្ថានភាព"
   },
 
   en: {
     loading: "Loading market data...",
     unavailable: "Unavailable",
-    official: "Official reference rate",
+    official: "Official exchange rate",
     market: "Market reference rate",
-    bankRates: "Bank buy and sell rates",
+    bankRates: "Bank exchange rates",
     bank: "Bank",
     currency: "Currency",
     buy: "Buy",
@@ -151,7 +155,7 @@ const TEXT = {
     to: "To",
     result: "Result",
     rate: "Exchange rate",
-    officialSource: "National Bank of Cambodia / MEF",
+    officialSource: "General Department of Taxation / National Bank of Cambodia",
     marketSource: "International market reference",
     derived: "Calculated reference",
     notConfigured: "API not configured",
@@ -166,7 +170,10 @@ const TEXT = {
     unavailableReason: "This source cannot provide data right now.",
     officialNote: "Official reference rate, not a commercial bank buy/sell quote.",
     startDate: "Start date",
-    endDate: "End date"
+    endDate: "End date",
+    bankUnavailable: "The bank cannot provide rate data right now.",
+    bankError: "Reason",
+    status: "Status"
   }
 };
 
@@ -232,13 +239,27 @@ function usd(value, decimals = 2) {
     : `$${money(n, decimals)}`;
 }
 
+/*
+  API date can contain malformed text such as:
+  "26 2025 2024"
+
+  Do not convert malformed dates into fake dates.
+  Display the original source text instead.
+*/
+
 function formatDate(value) {
   if (!value) return "--";
 
-  const d = new Date(value);
+  const raw = String(value).trim();
+
+  if (/^\d{1,2}\s+\d{4}\s+\d{4}$/.test(raw)) {
+    return escapeHTML(raw);
+  }
+
+  const d = new Date(raw);
 
   if (Number.isNaN(d.getTime())) {
-    return escapeHTML(value);
+    return escapeHTML(raw);
   }
 
   return new Intl.DateTimeFormat(
@@ -337,53 +358,29 @@ function setHTML(id, value) {
 ===================================================== */
 
 const FLAG_SVG = {
-
-  USD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><path fill="#c83b45" d="M0 0h36v2H0zm0 4h36v2H0zm0 8h36v2H0zm0 16h36v2H0zm0-8h36v2H0zm0-4h36v2H0z"/><rect width="16" height="13" fill="#24436b"/><g fill="#fff"><circle cx="3" cy="3" r=".7"/><circle cx="7" cy="3" r=".7"/><circle cx="11" cy="3" r=".7"/><circle cx="3" cy="7" r=".7"/><circle cx="7" cy="7" r=".7"/><circle cx="11" cy="7" r=".7"/><circle cx="3" cy="11" r=".7"/><circle cx="7" cy="11" r=".7"/><circle cx="11" cy="11" r=".7"/></g></svg>`,
-
+  USD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><path fill="#c83b45" d="M0 0h36v2H0zm0 4h36v2H0zm0 8h36v2H0zm0 16h36v2H0zm0-8h36v2H0zm0-4h36v2H0z"/><rect width="16" height="13" fill="#24436b"/><g fill="#fff"><circle cx="3" cy="3" r=".7"/><circle cx="7" cy="3" r=".7"/><circle cx="11" cy="3" r=".7"/><circle cx="3" cy="7" r=".7"/><circle cx="7" cy="7" r=".7"/><circle cx="11" cy="7" r=".7"/></g></svg>`,
   KHR: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#032ea5"/><rect y="6" width="36" height="12" fill="#d21f3c"/><path fill="#fff" d="M12 14h12l-1-2h-2l-3-4-3 4h-2z"/></svg>`,
-
   THB: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><rect width="36" height="4" fill="#b51f36"/><rect y="6" width="36" height="12" fill="#253b80"/><rect y="20" width="36" height="4" fill="#b51f36"/></svg>`,
-
   EUR: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#17458f"/><g fill="#ffdf00"><circle cx="18" cy="4" r="1"/><circle cx="24" cy="6" r="1"/><circle cx="27" cy="12" r="1"/><circle cx="24" cy="18" r="1"/><circle cx="18" cy="20" r="1"/><circle cx="12" cy="18" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="12" cy="6" r="1"/></g></svg>`,
-
   CNY: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#de2910"/><path fill="#ffde00" d="m7 3 1.2 3.5L12 6.5 9 8.7l1.2 3.5L7 10l-3.2 2.2L5 8.7 2 6.5l3.8 0z"/></svg>`,
-
   JPY: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><circle cx="18" cy="12" r="6" fill="#bc002d"/></svg>`,
-
   VND: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#da251d"/><path fill="#ff0" d="m18 4 2.2 5.5 5.8.4-4.5 3.7 1.5 5.6-5-3.2-5 3.2 1.5-5.6-4.5-3.7 5.8-.4z"/></svg>`,
-
-  KRW: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><path fill="#cd2e3a" d="M18 6a6 6 0 0 1 0 12 3 3 0 0 0 0-6 3 3 0 0 1 0-6z"/><path fill="#0047a0" d="M18 18a6 6 0 0 1 0-12 3 3 0 0 0 0 6 3 3 0 0 1 0 6z"/><g fill="#111"><rect x="4" y="4" width="5" height="1.4"/><rect x="4" y="6.5" width="5" height="1.4"/><rect x="27" y="16" width="5" height="1.4"/><rect x="27" y="18.5" width="5" height="1.4"/></g></svg>`,
-
-  SGD: `<svg viewBox="0 0 36 24"><rect width="36" height="12" fill="#ed2939"/><rect y="12" width="36" height="12" fill="#fff"/><circle cx="9" cy="6" r="3.4" fill="#fff"/><circle cx="10.5" cy="5.3" r="3" fill="#ed2939"/><g fill="#fff"><circle cx="15" cy="3.5" r=".7"/><circle cx="17.5" cy="5.5" r=".7"/><circle cx="15" cy="7.5" r=".7"/><circle cx="12.5" cy="5.5" r=".7"/></g></svg>`,
-
+  KRW: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><path fill="#cd2e3a" d="M18 6a6 6 0 0 1 0 12 3 3 0 0 0 0-6 3 3 0 0 1 0-6z"/><path fill="#0047a0" d="M18 18a6 6 0 0 1 0-12 3 3 0 0 0 0 6 3 3 0 0 1 0 6z"/></svg>`,
+  SGD: `<svg viewBox="0 0 36 24"><rect width="36" height="12" fill="#ed2939"/><rect y="12" width="36" height="12" fill="#fff"/><circle cx="9" cy="6" r="3.4" fill="#fff"/><circle cx="10.5" cy="5.3" r="3" fill="#ed2939"/></svg>`,
   MYR: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><path fill="#cc0001" d="M0 0h36v2H0zm0 4h36v2H0zm0 8h36v2H0zm0 16h36v2H0zm0-8h36v2H0zm0-4h36v2H0z"/><rect width="16" height="12" fill="#010066"/><path fill="#ffcc00" d="M10 3a4 4 0 1 0 0 6 3 3 0 1 1 0-6z"/></svg>`,
-
   GBP: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#012169"/><path stroke="#fff" stroke-width="6" d="M0 0 36 24M36 0 0 24"/><path stroke="#c8102e" stroke-width="2.4" d="M0 0 36 24M36 0 0 24"/><path stroke="#fff" stroke-width="8" d="M18 0v24M0 12h36"/><path stroke="#c8102e" stroke-width="4" d="M18 0v24M0 12h36"/></svg>`,
-
-  AUD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#012169"/><path stroke="#fff" stroke-width="5" d="M0 0 18 12M18 0 0 12"/><path stroke="#c8102e" stroke-width="2" d="M0 0 18 12M18 0 0 12"/><path stroke="#fff" stroke-width="7" d="M9 0v12M0 6h18"/><path stroke="#c8102e" stroke-width="3" d="M9 0v12M0 6h18"/></svg>`,
-
+  AUD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#012169"/><path stroke="#fff" stroke-width="5" d="M0 0 18 12M18 0 0 12"/><path stroke="#c8102e" stroke-width="2" d="M0 0 18 12M18 0 0 12"/></svg>`,
   CAD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fff"/><rect width="9" height="24" fill="#d80621"/><rect x="27" width="9" height="24" fill="#d80621"/><path fill="#d80621" d="m18 5 1.4 4 2.8-1-1 3 2.8 1.5-3.5 1.1.5 4.4-3-2-3 2 .5-4.4-3.5-1.1 2.8-1.5-1-3 2.8 1z"/></svg>`,
-
   CHF: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#d52b1e"/><path fill="#fff" d="M15 4h6v6h6v4h-6v6h-6v-6H9v-4h6z"/></svg>`,
-
-  HKD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#de2910"/><g fill="#fff"><path d="M18 5c-5-3-8 3-3 6 2 1 3 2 3 3-4-1-6-5-4-8 1-2 3-2 4-1z"/><path d="M18 5c5-3 8 3 3 6-2 1-3 2-3 3 4-1 6-5 4-8-1-2-3-2-4-1z"/></g></svg>`,
-
+  HKD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#de2910"/><g fill="#fff"><circle cx="18" cy="12" r="3"/><path d="M18 5c-4 0-5 5-1 7-2-4 1-5 1-7zm0 14c4 0 5-5 1-7 2 4-1 5-1 7z"/></g></svg>`,
   INR: `<svg viewBox="0 0 36 24"><rect width="36" height="8" fill="#ff9933"/><rect y="8" width="36" height="8" fill="#fff"/><rect y="16" width="36" height="8" fill="#138808"/><circle cx="18" cy="12" r="3" fill="none" stroke="#000080" stroke-width="1"/></svg>`,
-
   IDR: `<svg viewBox="0 0 36 24"><rect width="36" height="12" fill="#ce1126"/><rect y="12" width="36" height="12" fill="#fff"/></svg>`,
-
   LAK: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#ce1126"/><rect y="6" width="36" height="12" fill="#002868"/><circle cx="18" cy="12" r="4.2" fill="#fff"/></svg>`,
-
   PHP: `<svg viewBox="0 0 36 24"><rect width="36" height="12" fill="#0038a8"/><rect y="12" width="36" height="12" fill="#ce1126"/><path fill="#fff" d="M0 0v24l17-12z"/><circle cx="5" cy="12" r="1.5" fill="#fcd116"/></svg>`,
-
   NZD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#012169"/><path stroke="#fff" stroke-width="5" d="M0 0 18 12M18 0 0 12"/><path stroke="#c8102e" stroke-width="2" d="M0 0 18 12M18 0 0 12"/></svg>`,
-
   TWD: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#fe0000"/><rect width="16" height="12" fill="#000095"/><circle cx="8" cy="6" r="3.3" fill="#fff"/></svg>`,
-
   AED: `<svg viewBox="0 0 36 24"><rect width="36" height="8" fill="#009a49"/><rect y="8" width="36" height="8" fill="#fff"/><rect y="16" width="36" height="8" fill="#000"/><rect width="8" height="24" fill="#ff0000"/></svg>`,
-
   SAR: `<svg viewBox="0 0 36 24"><rect width="36" height="24" fill="#006c35"/><path stroke="#fff" stroke-width="1.4" d="M8 15h20M11 18h14"/></svg>`,
-
   MMK: `<svg viewBox="0 0 36 24"><rect width="36" height="8" fill="#fecb00"/><rect y="8" width="36" height="8" fill="#34b233"/><rect y="16" width="36" height="8" fill="#ea2839"/><path fill="#fff" d="m18 3 2.5 6 6.5.5-5 4.2 1.7 6.3-5.7-3.5-5.7 3.5 1.7-6.3-5-4.2 6.5-.5z"/></svg>`
 };
 
@@ -416,7 +413,7 @@ const CURRENCY_NAMES = {
 
 function flagSVG(code) {
   return FLAG_SVG[code] ||
-    `<svg viewBox="0 0 36 24"><rect width="36" height="24" rx="3" fill="#9aa4b2"/><text x="18" y="16" font-size="10" text-anchor="middle" fill="#fff">?</text></svg>`;
+    `<svg viewBox="0 0 36 24"><rect width="36" height="24" rx="3" fill="#9aa4b2"/></svg>`;
 }
 
 function flagMarkup(code, extraClass = "") {
@@ -451,7 +448,6 @@ function table(headers, rows, options = {}) {
             ).join("")}
           </tr>
         </thead>
-
         <tbody>
           ${rows.map(row => `
             <tr>
@@ -516,10 +512,23 @@ function renderDashboard() {
   const oil = marketData.oil || {};
 
   const officialValue =
-    number(exchange.localOfficial?.value);
+    number(
+      exchange.localOfficial?.value ??
+      exchange.localOfficial?.rate
+    );
+
+  const marketValue =
+    number(
+      exchange.market?.usdKhr ??
+      exchange.marketReference?.usdKhr ??
+      exchange.market?.value ??
+      exchange.marketReference?.value
+    );
 
   const displayedUsdKhr =
-    officialValue ?? number(exchange.usdKhr);
+    officialValue ??
+    number(exchange.usdKhr) ??
+    marketValue;
 
   setText(
     "vUsdKhr",
@@ -531,7 +540,7 @@ function renderDashboard() {
   setText(
     "srcEx",
     officialValue !== null
-      ? t("officialSource")
+      ? (exchange.localOfficial?.source || t("officialSource"))
       : t("marketSource")
   );
 
@@ -723,7 +732,12 @@ function renderOfficialExchange(exchange) {
   const official =
     exchange.localOfficial || {};
 
-  const value = number(official.value);
+  const value = number(
+    official.value ?? official.rate
+  );
+
+  const dateValue =
+    official.date || official.createdAt;
 
   return `
     ${sectionTitle(t("official"))}
@@ -749,9 +763,7 @@ function renderOfficialExchange(exchange) {
 
       <div class="stat-sub">
         ${escapeHTML(t("date"))}:
-        ${escapeHTML(
-          formatDate(official.date || official.createdAt)
-        )}
+        ${formatDate(dateValue)}
       </div>
 
       ${statusBadge(official.status)}
@@ -776,6 +788,12 @@ function renderOfficialExchange(exchange) {
         ${escapeHTML(t("officialNote"))}
       </p>
 
+      ${official.note
+        ? `<p class="data-subtitle">
+            ${escapeHTML(official.note)}
+          </p>`
+        : ""}
+
       ${official.sourceUrl
         ? `<p class="data-subtitle">
             <a href="${escapeHTML(official.sourceUrl)}"
@@ -796,12 +814,13 @@ function renderOfficialExchange(exchange) {
 
 function renderMarketReference(exchange) {
   const reference =
-    exchange.marketReference ||
     exchange.market ||
+    exchange.marketReference ||
     {};
 
-  const value =
-    number(reference.value ?? reference.usdKhr);
+  const value = number(
+    reference.usdKhr ?? reference.value
+  );
 
   return `
     ${sectionTitle(t("market"))}
@@ -827,7 +846,7 @@ function renderMarketReference(exchange) {
 
       <div class="stat-sub">
         ${escapeHTML(t("date"))}:
-        ${escapeHTML(formatDate(reference.asOf))}
+        ${formatDate(reference.asOf)}
       </div>
 
       ${statusBadge(reference.status)}
@@ -838,90 +857,153 @@ function renderMarketReference(exchange) {
 
 /* =====================================================
    11. BANK BUY / SELL RATES
+   Supports:
+   - exchange.bank (API v3.0.0)
+   - exchange.bankRates (older API)
 ===================================================== */
 
-function renderBankRates(banks) {
-  if (!Array.isArray(banks) || !banks.length) {
+function renderSingleBank(bank) {
+  if (!bank || typeof bank !== "object") {
+    return "";
+  }
+
+  const rates =
+    Array.isArray(bank.rates)
+      ? bank.rates
+      : [];
+
+  let html = `
+    <section class="bank-rate-block panel">
+
+      <div class="bank-rate-heading">
+        <h3 class="sec-title">
+          ${escapeHTML(
+            bank.bank ||
+            bank.name ||
+            t("bank")
+          )}
+        </h3>
+
+        ${statusBadge(bank.status)}
+      </div>
+
+      <p class="data-subtitle">
+        ${escapeHTML(t("date"))}:
+        ${formatDate(
+          bank.asOf || bank.updatedAt
+        )}
+      </p>
+
+      <p class="data-subtitle">
+        ${escapeHTML(t("source"))}:
+        ${escapeHTML(bank.source || bank.name || bank.bank || "--")}
+      </p>
+  `;
+
+  if (rates.length) {
+    const rows = rates.map(rate => {
+      const pair =
+        rate.pair ||
+        `${rate.base || ""}/${rate.quote || ""}`;
+
+      return [
+        `<strong>${escapeHTML(pair)}</strong>`,
+        `<span class="bold-num">${money(rate.buy, 4)}</span>`,
+        `<span class="blue-num">${money(rate.sell, 4)}</span>`
+      ];
+    });
+
+    html += table(
+      [
+        t("currency"),
+        t("buy"),
+        t("sell")
+      ],
+      rows,
+      { compact: true }
+    );
+
+  } else {
+    html += emptyState(
+      bank.error || t("bankUnavailable")
+    );
+  }
+
+  if (bank.usdKhr !== null && bank.usdKhr !== undefined) {
+    html += `
+      <p class="data-subtitle">
+        USD / KHR:
+        <strong>${money(bank.usdKhr, 2)} ៛</strong>
+      </p>
+    `;
+  }
+
+  if (bank.thbKhr !== null && bank.thbKhr !== undefined) {
+    html += `
+      <p class="data-subtitle">
+        THB / KHR:
+        <strong>${money(bank.thbKhr, 2)} ៛</strong>
+      </p>
+    `;
+  }
+
+  if (bank.error) {
+    html += `
+      <p class="data-subtitle">
+        ${escapeHTML(t("bankError"))}:
+        ${escapeHTML(bank.error)}
+      </p>
+    `;
+  }
+
+  if (bank.note) {
+    html += `
+      <p class="data-subtitle">
+        ${escapeHTML(bank.note)}
+      </p>
+    `;
+  }
+
+  if (bank.sourceUrl) {
+    html += `
+      <p class="data-subtitle">
+        <a href="${escapeHTML(bank.sourceUrl)}"
+           target="_blank"
+           rel="noopener noreferrer">
+          ${escapeHTML(bank.sourceUrl)}
+        </a>
+      </p>
+    `;
+  }
+
+  html += `</section>`;
+
+  return html;
+}
+
+function renderBankRates(bankData) {
+  let banks = [];
+
+  if (Array.isArray(bankData)) {
+    banks = bankData;
+  } else if (
+    bankData &&
+    typeof bankData === "object"
+  ) {
+    banks = [bankData];
+  }
+
+  if (!banks.length) {
     return `
       ${sectionTitle(t("bankRates"))}
       ${emptyState(t("noBankData"))}
     `;
   }
 
-  let html =
-    sectionTitle(t("bankRates"));
+  let html = sectionTitle(t("bankRates"));
 
   banks.forEach(bank => {
-    const rates =
-      Array.isArray(bank.rates)
-        ? bank.rates
-        : [];
-
-    html += `
-      <section class="bank-rate-block panel">
-
-        <div class="bank-rate-heading">
-          <h3 class="sec-title">
-            ${escapeHTML(
-              bank.bank || t("bank")
-            )}
-          </h3>
-
-          ${statusBadge(bank.status)}
-        </div>
-
-        <p class="data-subtitle">
-          ${escapeHTML(t("date"))}:
-          ${escapeHTML(formatDate(bank.asOf))}
-        </p>
-    `;
-
-    if (rates.length) {
-      const rows = rates.map(rate => {
-        const pair =
-          rate.pair ||
-          `${rate.base || ""}/${rate.quote || ""}`;
-
-        return [
-          `<strong>${escapeHTML(pair)}</strong>`,
-          `<span class="bold-num">${money(rate.buy, 4)}</span>`,
-          `<span class="blue-num">${money(rate.sell, 4)}</span>`
-        ];
-      });
-
-      html += table(
-        [
-          t("currency"),
-          t("buy"),
-          t("sell")
-        ],
-        rows,
-        { compact: true }
-      );
-
-    } else {
-      html += emptyState(
-        bank.error || t("noBankData")
-      );
-    }
-
-    html += `
-        <p class="data-subtitle">
-          ${escapeHTML(bank.note || bank.source || "")}
-        </p>
-
-        ${bank.sourceUrl
-          ? `<p class="data-subtitle">
-              <a href="${escapeHTML(bank.sourceUrl)}"
-                 target="_blank"
-                 rel="noopener noreferrer">
-                ${escapeHTML(bank.sourceUrl)}
-              </a>
-            </p>`
-          : ""}
-
-      </section>
-    `;
+    html += renderSingleBank(bank);
   });
 
   return html;
@@ -956,8 +1038,7 @@ function renderExchange() {
     ).map(item => [
       currencyCell(item.currency),
 
-      item.rateKhr !== null &&
-      item.rateKhr !== undefined
+      number(item.rateKhr) !== null
         ? `<span class="bold-num">
             ${money(item.rateKhr, 4)} ៛
           </span>`
@@ -988,8 +1069,7 @@ function renderExchange() {
     ).map(item => [
       currencyCell(item.currency),
 
-      item.rateUsd !== null &&
-      item.rateUsd !== undefined
+      number(item.rateUsd) !== null
         ? `<span class="bold-num">
             ${money(item.rateUsd, 7)} USD
           </span>`
@@ -1007,11 +1087,19 @@ function renderExchange() {
     internationalRows
   );
 
-  /* Bank rates */
+  /*
+    API v3.0.0:
+    exchange.bank
 
-  html += renderBankRates(
+    Older API:
     exchange.bankRates
-  );
+  */
+
+  const bankData =
+    exchange.bank ??
+    exchange.bankRates;
+
+  html += renderBankRates(bankData);
 
   html += `
     <p class="data-subtitle">
@@ -1184,7 +1272,7 @@ function renderOil() {
 
           <div class="stat-sub">
             ${escapeHTML(t("date"))}:
-            ${escapeHTML(formatDate(item.date))}
+            ${formatDate(item.date)}
           </div>
 
         </div>
@@ -1279,9 +1367,9 @@ function renderFuel() {
         ${khr(item.priceKhr)}
       </span>`,
 
-      escapeHTML(formatDate(item.date)),
+      formatDate(item.date),
 
-      escapeHTML(formatDate(item.endDate))
+      formatDate(item.endDate)
     ]);
 
     html += table(
@@ -1310,9 +1398,9 @@ function renderFuel() {
 
     <p class="data-subtitle">
       ${escapeHTML(t("effective"))}:
-      ${escapeHTML(formatDate(oil.localDate))}
+      ${formatDate(oil.localDate)}
       –
-      ${escapeHTML(formatDate(oil.localEndDate))}
+      ${formatDate(oil.localEndDate)}
     </p>
 
     ${statusBadge(oil.localStatus)}
@@ -1353,19 +1441,12 @@ function renderUpdatedTime() {
 
 function renderAll() {
   renderDashboard();
-
   renderConverterOptions();
-
   renderConverter();
-
   renderExchange();
-
   renderGold();
-
   renderOil();
-
   renderFuel();
-
   renderUpdatedTime();
 }
 
@@ -1418,12 +1499,7 @@ function showError(error) {
   );
 
   setText("cRes", "--");
-
-  setText(
-    "cRate",
-    t("unavailable")
-  );
-
+  setText("cRate", t("unavailable"));
   setHTML("cFlag", "");
 }
 
@@ -1478,7 +1554,6 @@ async function refreshMarketData() {
 ===================================================== */
 
 function setupEvents() {
-
   $("refreshBtn")?.addEventListener(
     "click",
     refreshMarketData
@@ -1553,7 +1628,6 @@ function setupEvents() {
 ===================================================== */
 
 function initMarketApp() {
-
   currentLang =
     $("langSelect")?.value === "en"
       ? "en"
@@ -1570,19 +1644,15 @@ function initMarketApp() {
 }
 
 if (document.readyState === "loading") {
-
   document.addEventListener(
     "DOMContentLoaded",
     initMarketApp,
     { once: true }
   );
-
 } else {
-
   initMarketApp();
-
 }
 
 /* =====================================================
-   END CAMBO LIVE MARKET APP
+   END CAMBO LIVE MARKET APP v6.2.0
 ===================================================== */
