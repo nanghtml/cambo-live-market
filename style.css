@@ -1885,3 +1885,218 @@ body[data-theme="dark"] .bottom-nav .nav-btn.active {
     transition-duration: .01ms !important;
   }
 }
+
+/* =====================================================
+   CAMBO LIVE MARKET
+   APP.JS 6.1.0 COMPATIBILITY STYLES
+===================================================== */
+
+/* SVG Currency Flags */
+.currency-flag {
+  width: 27px;
+  height: 19px;
+  flex: 0 0 27px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  vertical-align: middle;
+}
+
+.currency-flag svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: initial;
+  stroke: none;
+  stroke-width: 0;
+  stroke-linecap: initial;
+  stroke-linejoin: initial;
+}
+
+.currency-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+
+.result-flag {
+  width: 30px;
+  height: 21px;
+}
+
+/* Data Titles */
+.sec-title {
+  margin: 20px 0 10px;
+  color: var(--text);
+  font-family: "Kantumruy Pro", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.data-subtitle {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.data-subtitle a {
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+
+/* Status */
+.pill-ok {
+  color: var(--green);
+  background: rgba(21, 150, 106, .11);
+}
+
+.pill-warn {
+  color: var(--orange);
+  background: rgba(216, 140, 56, .12);
+}
+
+/* Data Tables */
+.table-box {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-box table {
+  min-width: 650px;
+}
+
+.table-compact table {
+  min-width: 480px;
+}
+
+.table-compact th,
+.table-compact td {
+  padding: 11px 13px;
+}
+
+/* Bank Rates */
+.bank-rate-block {
+  margin-top: 16px;
+  padding: 17px;
+  overflow: hidden;
+}
+
+.bank-rate-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.bank-rate-heading .sec-title {
+  margin: 0;
+}
+
+.bold-num {
+  color: var(--text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.blue-num {
+  color: var(--blue);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gold */
+.gold-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gold-disclaimer {
+  margin-top: 15px;
+  padding: 14px;
+  color: var(--text-2);
+  background: var(--gold-soft);
+  border: 1px solid rgba(201, 154, 59, .18);
+  border-radius: 12px;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+/* Converter */
+#cFlag {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 7px;
+}
+
+#cRes {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Loading */
+#refreshBtn.is-loading svg {
+  animation: spin .8s linear infinite;
+}
+
+#refreshBtn:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+/* Empty and Error States */
+.empty-state,
+.error-state {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.error-state p {
+  margin-top: 7px;
+  font-size: 11px;
+}
+
+/* Responsive */
+@media (max-width: 650px) {
+  .bank-rate-block {
+    padding: 13px;
+  }
+
+  .sec-title {
+    font-size: 14px;
+  }
+
+  .currency-flag {
+    width: 24px;
+    height: 17px;
+    flex-basis: 24px;
+  }
+
+  .table-box table {
+    min-width: 600px;
+  }
+
+  .table-compact table {
+    min-width: 480px;
+  }
+
+  .data-subtitle {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .bank-rate-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
