@@ -3,44 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#0b0f17">
   <title>CAMBO LIVE MARKET</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="brand">
-      <span class="live-dot"></span>
-      <strong>CAMBO LIVE</strong>
-    </div>
+  <header class="header">
+    <div class="logo">CAMBO LIVE</div>
 
-    <nav class="top-tabs">
-      <button class="tab-btn active" data-page="dashboard">ទំព័រដើម</button>
-      <button class="tab-btn" data-page="exchange">ប្ដូរប្រាក់</button>
-      <button class="tab-btn" data-page="gold">មាស</button>
-      <button class="tab-btn" data-page="oil">ប្រេង</button>
+    <nav class="nav">
+      <button class="nav-btn active" data-page="dashboard">ទំព័រដើម</button>
+      <button class="nav-btn" data-page="exchange">ប្ដូរប្រាក់</button>
+      <button class="nav-btn" data-page="gold">មាស</button>
+      <button class="nav-btn" data-page="oil">ប្រេង</button>
     </nav>
 
-    <div class="top-right">
-      <select id="languageSelect" aria-label="Language">
+    <div class="tools">
+      <select id="langSelect">
         <option value="km">ខ្មែរ</option>
         <option value="en">EN</option>
       </select>
-      <button id="refreshBtn" class="btn-refresh" aria-label="Refresh">↻</button>
+      <button id="refreshBtn" class="refresh-btn" title="Refresh">↻</button>
     </div>
   </header>
 
-  <main id="pageContent" class="container"></main>
+  <main id="app" class="wrap"></main>
 
   <footer class="footer">
     <span>© 2026 CAMBO LIVE MARKET</span>
-    <span id="lastUpdated">កំពុងទាញយកទិន្នន័យ...</span>
+    <span id="updatedText">កំពុងទាញយកទិន្នន័យ...</span>
   </footer>
 
   <script src="app.js"></script>
