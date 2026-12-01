@@ -2,7 +2,7 @@
 /* =========================================
    CAMBO LIVE MARKET
    Main Application JavaScript
-   Vercel API Version 2.0
+   Vercel API Version 2.2.0
 ========================================= */
 
 const API_BASE = "https://cambo-live-market.vercel.app";
@@ -61,6 +61,7 @@ const translations = {
     exchangeGlobal: "អត្រាប្ដូរប្រាក់អន្តរជាតិ",
     live: "កំពុងដំណើរការ",
     stale: "ទិន្នន័យចាស់",
+    derived: "តម្លៃគណនាយោង",
     notConnected: "មិនទាន់ភ្ជាប់",
     notConfigured: "មិនទាន់កំណត់",
     unavailableStatus: "មិនមានទិន្នន័យ",
@@ -87,7 +88,23 @@ const translations = {
     localOfficial: "អត្រាផ្លូវការ NBC",
     dataDate: "កាលបរិច្ឆេទទិន្នន័យ",
     ounce: "ក្នុងមួយអោន",
-    gram: "ក្នុងមួយក្រាម"
+    gram: "ក្នុងមួយក្រាម",
+    goldPurity: "ប្រភេទមាស",
+    perGram: "តម្លៃ / ក្រាម",
+    perHun: "តម្លៃ / ហ៊ុន",
+    perChi: "តម្លៃ / ជី",
+    perDamlung: "តម្លៃ / ដំឡឹង",
+    usdPerGram: "USD / ក្រាម",
+    khrPerGram: "KHR / ក្រាម",
+    goldCalculationNote: "តម្លៃនេះគណនាពីតម្លៃមាសអន្តរជាតិ និងអត្រា USD/KHR។ វាជាតម្លៃយោង មិនមែនតម្លៃទិញ ឬលក់ពិតពីហាងមាសទេ។",
+    shopPriceUnavailable: "មិនទាន់មានទិន្នន័យតម្លៃទិញ-លក់ពីហាងមាសដែលបានផ្ទៀងផ្ទាត់",
+    unitGuide: "ការបម្លែងឯកតាមាស",
+    gramUnit: "1 ក្រាម",
+    hunUnit: "1 ហ៊ុន = 0.375 ក្រាម",
+    chiUnit: "1 ជី = 3.75 ក្រាម",
+    damlungUnit: "1 ដំឡឹង = 37.5 ក្រាម",
+    localGoldStatus: "តម្លៃមាសក្នុងស្រុក",
+    localFuelStatus: "ប្រេងក្នុងស្រុក"
   },
 
   en: {
@@ -133,6 +150,7 @@ const translations = {
     exchangeGlobal: "International Exchange Rates",
     live: "Live",
     stale: "Stale",
+    derived: "Calculated Reference",
     notConnected: "Not connected",
     notConfigured: "Not configured",
     unavailableStatus: "Unavailable",
@@ -159,7 +177,23 @@ const translations = {
     localOfficial: "NBC Official Rate",
     dataDate: "Data Date",
     ounce: "per Troy ounce",
-    gram: "per gram"
+    gram: "per gram",
+    goldPurity: "Gold Purity",
+    perGram: "Price / Gram",
+    perHun: "Price / Hun",
+    perChi: "Price / Chi",
+    perDamlung: "Price / Damlung",
+    usdPerGram: "USD / Gram",
+    khrPerGram: "KHR / Gram",
+    goldCalculationNote: "Calculated from international gold spot prices and USD/KHR exchange rates. These are reference values, not actual shop buy or sell prices.",
+    shopPriceUnavailable: "Verified Cambodian gold shop buy/sell prices are not connected.",
+    unitGuide: "Gold Unit Conversion",
+    gramUnit: "1 gram",
+    hunUnit: "1 hun = 0.375 gram",
+    chiUnit: "1 chi = 3.75 grams",
+    damlungUnit: "1 damlung = 37.5 grams",
+    localGoldStatus: "Local Gold Prices",
+    localFuelStatus: "Local Fuel Prices"
   }
 };
 
@@ -248,6 +282,7 @@ function getStatusLabel(status) {
   const labels = {
     live: t("live"),
     stale: t("stale"),
+    derived: t("derived"),
     not_connected: t("notConnected"),
     not_configured: t("notConfigured"),
     unavailable: t("unavailableStatus")
@@ -258,7 +293,7 @@ function getStatusLabel(status) {
 
 function getStatusClass(status) {
   if (status === "live") return "status-live";
-  if (status === "stale") return "status-stale";
+  if (status === "stale" || status === "derived") return "status-stale";
   return "status-offline";
 }
 
@@ -367,7 +402,6 @@ function navigateTo(page) {
   renderCurrentPage();
 }
 
-/* Event delegation supports dynamically rendered category cards */
 document.addEventListener("click", event => {
   const pageElement = event.target.closest("[data-page]");
 
@@ -679,15 +713,16 @@ function statusOverview() {
   const items = [
     ["Exchange", statuses.exchange],
     ["Gold", statuses.gold],
+    [t("localGoldStatus"), statuses.localGold],
     ["Oil", statuses.oil],
-    ["Local Fuel", statuses.fuel]
+    [t("localFuelStatus"), statuses.fuel]
   ];
 
   return `
     <div class="market-card">
       ${items.map(([name, status]) => `
         <div class="card-footer" style="padding:10px 0">
-          <span>${name}</span>
+          <span>${escapeHTML(name)}</span>
           ${statusBadge(status)}
         </div>
       `).join("")}
@@ -710,11 +745,13 @@ function exchangeTemplate() {
       numberCell(exchange.usdKhr, 2),
       exchange.source || "--"
     ],
-    ...rates.map(rate => [
-      rate.currency,
-      numberCell(rate.rateKhr, 4),
-      rate.source || "--"
-    ])
+    ...rates
+      .filter(rate => rate.currency !== "KHR")
+      .map(rate => [
+        rate.currency,
+        numberCell(rate.rateKhr, 4),
+        rate.source || "--"
+      ])
   ];
 
   const internationalRows = international.map(rate => [
@@ -788,19 +825,30 @@ function exchangeTemplate() {
 }
 
 /* =========================================
-   GOLD PAGE
+   GOLD PAGE - CAMBODIA LOCAL GOLD
 ========================================= */
 
 function goldTemplate() {
   const gold = marketData?.gold || {};
-  const local = gold.local || [];
+  const local = Array.isArray(gold.local) ? gold.local : [];
 
   const localRows = local.map(item => [
-    item.purity || "--",
-    numberCell(item.buyPriceKhr, 0),
-    numberCell(item.sellPriceKhr, 0),
-    item.source || "--"
+    `${item.name || "--"} (${item.khmer || "--"})`,
+    numberCell(item.usdPerGram, 2),
+    numberCell(item.khrPerGram, 0),
+    numberCell(item.khrPerHun, 0),
+    numberCell(item.khrPerChi, 0),
+    numberCell(item.khrPerDamlung, 0)
   ]);
+
+  const units = [
+    t("gramUnit"),
+    t("hunUnit"),
+    t("chiUnit"),
+    t("damlungUnit")
+  ];
+
+  const shopPrices = gold.shopPrices || {};
 
   return `
     <div class="welcome-section">
@@ -833,6 +881,16 @@ function goldTemplate() {
         gold.source
       )}
 
+      ${dashboardCard(
+        "៛",
+        "PURE GOLD / GRAM",
+        gold.gramKhr,
+        "៛",
+        "REFERENCE",
+        gold.status,
+        gold.source
+      )}
+
     </div>
 
     <div class="market-card" style="margin-bottom:20px">
@@ -853,20 +911,84 @@ function goldTemplate() {
     </div>
 
     <div class="section-heading">
-      <h3>${t("goldLocal")}</h3>
+      <div>
+        <h3>${t("goldLocal")}</h3>
+        <p>${escapeHTML(gold.localSource || "")}</p>
+      </div>
       ${statusBadge(gold.localStatus)}
     </div>
 
-    ${local.length
-      ? dataTable(
-          ["Purity", "Buy Price (KHR)", "Sell Price (KHR)", "Source"],
-          localRows
-        )
-      : `<div class="market-card">
-          <p>${escapeHTML(gold.localNote || t("noLocalGold"))}</p>
-          ${statusBadge(gold.localStatus)}
-        </div>`
+    ${
+      local.length
+        ? `
+          <div class="market-card" style="margin-bottom:15px">
+            <h3>${t("goldCalculationNote")}</h3>
+            <p style="color:var(--muted);margin-top:10px">
+              ${escapeHTML(gold.localNote || t("goldCalculationNote"))}
+            </p>
+          </div>
+
+          ${dataTable(
+            [
+              t("goldPurity"),
+              t("usdPerGram"),
+              t("khrPerGram"),
+              t("perHun"),
+              t("perChi"),
+              t("perDamlung")
+            ],
+            localRows
+          )}
+        `
+        : `
+          <div class="market-card">
+            <p>${escapeHTML(gold.localNote || t("noLocalGold"))}</p>
+            ${statusBadge(gold.localStatus)}
+          </div>
+        `
     }
+
+    <div class="section-heading">
+      <h3>${t("unitGuide")}</h3>
+    </div>
+
+    <div class="market-card" style="margin-bottom:20px">
+      ${units.map(unit => `
+        <div class="card-footer" style="padding:10px 0">
+          <span>${escapeHTML(unit)}</span>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="section-heading">
+      <h3>${t("buy")} / ${t("sell")}</h3>
+    </div>
+
+    <div class="market-card">
+      <div class="card-footer">
+        <span>${t("buy")}</span>
+        <strong>
+          ${hasValue(shopPrices.buy)
+            ? `${formatNumber(shopPrices.buy, 0)} ៛`
+            : "--"}
+        </strong>
+      </div>
+
+      <div class="card-footer" style="margin-top:12px">
+        <span>${t("sell")}</span>
+        <strong>
+          ${hasValue(shopPrices.sell)
+            ? `${formatNumber(shopPrices.sell, 0)} ៛`
+            : "--"}
+        </strong>
+      </div>
+
+      <p style="color:var(--muted);margin-top:12px">
+        ${escapeHTML(shopPrices.note || t("shopPriceUnavailable"))}
+      </p>
+
+      ${statusBadge(shopPrices.status || "not_connected")}
+    </div>
   `;
 }
 
@@ -1122,12 +1244,12 @@ function dataTable(headers, rows) {
   return `
     <div style="overflow-x:auto;background:var(--card,white);border:1px solid var(--border);border-radius:13px;margin-bottom:20px">
 
-      <table style="width:100%;border-collapse:collapse;min-width:400px">
+      <table style="width:100%;border-collapse:collapse;min-width:650px">
 
         <thead>
           <tr>
             ${headers.map(header => `
-              <th style="padding:15px;text-align:left;color:var(--muted);border-bottom:1px solid var(--border);font-size:11px">
+              <th style="padding:15px;text-align:left;color:var(--muted);border-bottom:1px solid var(--border);font-size:11px;white-space:nowrap">
                 ${escapeHTML(header)}
               </th>
             `).join("")}
@@ -1138,7 +1260,7 @@ function dataTable(headers, rows) {
           ${rows.map(row => `
             <tr>
               ${row.map(cell => `
-                <td style="padding:15px;border-bottom:1px solid var(--border);font-size:12px">
+                <td style="padding:15px;border-bottom:1px solid var(--border);font-size:12px;white-space:nowrap">
                   ${escapeHTML(cell ?? "--")}
                 </td>
               `).join("")}
